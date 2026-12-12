@@ -1,0 +1,1072 @@
+import Phaser from 'phaser';
+import { BOSS_MOUTH_Y, fit } from '../assets';
+import { audio } from '../audio';
+import { HEIGHT, SIZES, T, WIDTH } from '../config';
+import { TouchControls } from '../game/touch';
+import { unlockLevel } from '../save';
+import { Starfield, button, isTouch, text } from '../ui';
+import { bossName } from './LevelSelectScene';
+
+type Kind = 'speed' | 'multishot' | 'hammer';
+const KINDS: Kind[] = ['speed', 'multishot', 'hammer'];
+type State = 'intro' | 'playing' | 'waveClear' | 'levelComplete' | 'choosing' | 'gameOver';
+
+interface Zombie {
+  img: Phaser.GameObjects.Image;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  hp: number;
+  armored: boolean;
+  alive: boolean;
+  respawn: number;
+  barf: boolean;    // barfed by the boss: never respawns
+  launch: number;   // seconds left flying out of the boss's mouth
+  seed: number;
+  flash: number;
+}
+
+interface Shot {
+  img: Phaser.GameObjects.Image;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  dead: boolean;
+}
+
+interface Pickup {
+  img: Phaser.GameObjects.Image;
+  kind: Kind;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  floater: boolean;
+  dead: boolean;
+  t: number;
+}
+
+interface Boss {
+  img: Phaser.GameObjects.Image;
+  baseScale: number;
+  x: number;
+  y: number;
+  r: number;
+  hp: number;
+  maxHp: number;
+  speed: number;
+  entering: boolean;
+  laserTimer: number;
+  laserInterval: number;
+  charging: number;     // >0 while charging a laser
+  barfTimer: number;
+  barfIndex: number;
+  pausing: number;      // >0 during the barf "concentrate" pulse (no lasers!)
+  flash: number;
+  dying: number;        // >0 while exploding
+}
+
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+const pick = <V>(arr: V[]) => arr[Math.floor(Math.random() * arr.length)];
+
+export class GameScene extends Phaser.Scene {
+  // Run state
+  private level = 1;
+  private wave = 1;
+  private score = 0;
+  private lives = 3;
+  private ammo = 50;
+  private speedStacks = 0;
+  private multiStacks = 0;
+  private hammers = 0;
+  private bossesBeaten = 0;
+  private firstWave = true;
+
+  private state: State = 'intro';
+  private stateTimer = 0;
+  private paused = false;
+  private time0 = 0;
+
+  // Entities
+  private ship!: { img: Phaser.GameObjects.Image; x: number; y: number; alive: boolean; immune: number; respawn: number; bank: number; scale: number };
+  private zombies: Zombie[] = [];
+  private lasers: Shot[] = [];
+  private bossLasers: Shot[] = [];
+  private pickups: Pickup[] = [];
+  private boss: Boss | null = null;
+
+  private spawnQueue: boolean[] = []; // true = armored
+  private spawnTimer = 0;
+  private floaterTimer = 0;
+  private rechargeTimer = 0;
+  private lastFire = -99;
+
+  // Presentation
+  private stars!: Starfield;
+  private fx!: Record<'goo' | 'spark' | 'fire' | 'purple', Phaser.GameObjects.Particles.ParticleEmitter>;
+  private hud!: Record<string, Phaser.GameObjects.Text>;
+  private lifeIcons: Phaser.GameObjects.Image[] = [];
+  private puIcons!: Record<Kind, { icon: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text }>;
+  private bossBar!: { bg: Phaser.GameObjects.Rectangle; fill: Phaser.GameObjects.Rectangle; label: Phaser.GameObjects.Text };
+  private overlay: Phaser.GameObjects.Container | null = null;
+  private hitboxes!: Phaser.GameObjects.Graphics;
+  private touch!: TouchControls;
+  private keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  private choiceIndex = 0;
+  private choiceCards: { kind: Kind; rect: Phaser.GameObjects.Rectangle; enabled: boolean }[] = [];
+
+  constructor() {
+    super('Game');
+  }
+
+  create(data: { level?: number }) {
+    this.level = data.level ?? 1;
+    this.wave = 1;
+    this.score = 0;
+    this.lives = T.startLives;
+    this.ammo = T.startAmmo;
+    this.speedStacks = this.multiStacks = this.hammers = 0;
+    this.bossesBeaten = this.level - 1; // starting at level N = as if N-1 bosses were beaten
+    this.firstWave = true;
+    this.paused = false;
+    this.overlay = null;
+    this.zombies = [];
+    this.lasers = [];
+    this.bossLasers = [];
+    this.pickups = [];
+    this.boss = null;
+    this.spawnQueue = [];
+    this.floaterTimer = rand(T.floaterMinSeconds, T.floaterMaxSeconds);
+    this.rechargeTimer = 0;
+    this.lastFire = -99;
+    this.time0 = 0;
+
+    this.stars = new Starfield(this, this.textures.exists('background'));
+    this.makeFx();
+
+    const shipImg = fit(this.add.image(WIDTH / 2, HEIGHT * 0.65, 'ship'), SIZES.shipW, SIZES.shipH).setDepth(20);
+    this.ship = { img: shipImg, x: WIDTH / 2, y: HEIGHT * 0.65, alive: true, immune: 0, respawn: 0, bank: 0, scale: shipImg.scale };
+
+    this.hitboxes = this.add.graphics().setDepth(300);
+    this.makeHud();
+
+    const kb = this.input.keyboard!;
+    this.keys = kb.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D,SPACE') as Record<string, Phaser.Input.Keyboard.Key>;
+    kb.on('keydown-H', () => this.useHammer());
+    kb.on('keydown-ESC', () => this.togglePause());
+    kb.on('keydown-P', () => this.togglePause());
+    kb.on('keydown', (e: KeyboardEvent) => this.onChoiceKey(e));
+
+    this.touch = new TouchControls(this, isTouch(), () => this.useHammer(), () => this.togglePause(), () => this.paused || this.state === 'choosing');
+
+    const onCheat = (c: string) => this.cheat(c);
+    this.game.events.on('cheat', onCheat);
+    const onHidden = () => { if (!this.paused && this.state !== 'gameOver') this.togglePause(); };
+    this.game.events.on('hidden', onHidden);
+    this.events.once('shutdown', () => {
+      this.game.events.off('cheat', onCheat);
+      this.game.events.off('hidden', onHidden);
+    });
+
+    this.startWave();
+  }
+
+  // ── Main loop ───────────────────────────────────────────────────────────────
+
+  update(_t: number, delta: number) {
+    const dt = Math.min(delta / 1000, 0.05);
+    this.stars.update(dt);
+    if (this.paused) return;
+    this.time0 += dt;
+
+    switch (this.state) {
+      case 'intro':
+        this.stateTimer -= dt;
+        if (this.stateTimer <= 0) this.beginWave();
+        break;
+      case 'waveClear':
+        this.stateTimer -= dt;
+        if (this.stateTimer <= 0) {
+          this.wave++;
+          this.startWave();
+        }
+        break;
+      case 'levelComplete':
+        this.stateTimer -= dt;
+        if (this.stateTimer <= 0) this.showChoice();
+        break;
+      case 'gameOver':
+        this.stateTimer -= dt;
+        if (this.stateTimer <= 0) this.scene.start('GameOver', { score: this.score, level: this.level });
+        break;
+    }
+
+    const active = this.state === 'playing' || this.state === 'intro' || this.state === 'waveClear';
+    if (this.state !== 'choosing') {
+      this.updateShip(dt);
+      if (this.state === 'playing') {
+        this.updateSpawning(dt);
+        this.updateRecharge(dt);
+        this.updateFloaters(dt);
+        this.tryFire();
+      }
+      this.updateShots(dt);
+      this.updateZombies(dt);
+      this.updateBoss(dt);
+      this.updatePickups(dt);
+      if (active) this.collide();
+      if (this.state === 'playing') this.checkWaveDone();
+    }
+
+    this.updateHud();
+    this.drawHitboxes();
+  }
+
+  // ── Waves & levels ──────────────────────────────────────────────────────────
+
+  private startWave() {
+    if (!this.firstWave) this.ammo += T.ammoPerWave;
+    this.firstWave = false;
+    this.state = 'intro';
+    this.stateTimer = 2.2;
+    const isBoss = this.wave === 6;
+    if (isBoss) {
+      audio.playMusic('music-boss');
+      audio.setMusicRate(1);
+      this.banner('⚠ BOSS WAVE ⚠', bossName(this.level).toUpperCase(), '#ff5544');
+    } else {
+      audio.playMusic('music-level');
+      this.banner(`LEVEL ${this.level}`, `WAVE ${this.wave} OF 5${this.wave > 1 ? `   +${T.ammoPerWave} AMMO` : ''}`);
+    }
+  }
+
+  private beginWave() {
+    this.state = 'playing';
+    if (this.wave === 6) {
+      this.spawnBoss();
+      return;
+    }
+    const idx = (this.level - 1) * 5 + (this.wave - 1);
+    const count = T.waveBaseCount + T.wavePerWaveCount * idx;
+    const overall = (this.level - 1) * 6 + this.wave;
+    const armoredChance = overall >= T.armoredStartWave
+      ? Math.min(T.armoredChanceMax, (overall - T.armoredStartWave + 1) * T.armoredChancePerWave)
+      : 0;
+    this.spawnQueue = Array.from({ length: count }, () => Math.random() < armoredChance);
+    this.spawnTimer = 0;
+  }
+
+  private updateSpawning(dt: number) {
+    if (this.spawnQueue.length === 0) return;
+    this.spawnTimer -= dt;
+    while (this.spawnTimer <= 0 && this.spawnQueue.length > 0) {
+      const armored = this.spawnQueue.shift()!;
+      const [x, y] = this.edgeSpawn();
+      this.addZombie(x, y, armored, false);
+      this.spawnTimer += T.spawnSpreadSeconds / Math.max(1, this.spawnQueue.length + 1);
+    }
+  }
+
+  /** Zombies only enter from the top or bottom edge. */
+  private edgeSpawn(): [number, number] {
+    const r = SIZES.zombieR;
+    const x = rand(r, WIDTH - r);
+    return Math.random() < 0.5 ? [x, -r - 4] : [x, HEIGHT + r + 4];
+  }
+
+  private checkWaveDone() {
+    const anyAlive = this.zombies.some((z) => z.alive) || this.spawnQueue.length > 0;
+    if (this.wave < 6) {
+      if (!anyAlive) {
+        this.state = 'waveClear';
+        this.stateTimer = 1.5;
+        this.zombies.forEach((z) => z.img.destroy());
+        this.zombies = [];
+      }
+    } else if (!this.boss && !anyAlive) {
+      // Boss dead AND all barf zombies dead → level complete
+      this.levelComplete();
+    }
+  }
+
+  private levelComplete() {
+    this.state = 'levelComplete';
+    this.stateTimer = 2.8;
+    unlockLevel(this.level + 1);
+    audio.stopMusic();
+    audio.play('sfx-level-complete');
+    this.banner(`LEVEL ${this.level} COMPLETE!`, `Level ${this.level + 1} unlocked`, '#8dff5a');
+  }
+
+  // ── Power-up choice after a boss ────────────────────────────────────────────
+
+  private showChoice() {
+    this.state = 'choosing';
+    this.touch.reset();
+    const items: Phaser.GameObjects.GameObject[] = [];
+    items.push(this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.75));
+    items.push(text(this, WIDTH / 2, 130, 'CHOOSE YOUR POWER-UP', 46, '#ffd84a'));
+    items.push(text(this, WIDTH / 2, 180, 'Tap a card, or use ← → and Enter', 18, '#aabbcc'));
+
+    const info: Record<Kind, [string, string, boolean]> = {
+      speed: ['SPEED', `Fly faster\n${this.speedStacks >= T.maxSpeedStacks ? 'MAXED OUT' : `Level ${this.speedStacks} → ${this.speedStacks + 1}`}`, this.speedStacks < T.maxSpeedStacks],
+      multishot: ['MULTI-SHOT', `More lasers per shot\n${this.multiStacks >= T.maxMultiStacks ? 'MAXED OUT' : `Level ${this.multiStacks} → ${this.multiStacks + 1}`}`, this.multiStacks < T.maxMultiStacks],
+      hammer: ['HAMMER', `Smashes ${T.hammerTargets} zombies\nYou have ${this.hammers}`, true],
+    };
+    this.choiceCards = [];
+    KINDS.forEach((kind, i) => {
+      const x = WIDTH / 2 + (i - 1) * 340;
+      const [name, desc, enabled] = info[kind];
+      const rect = this.add.rectangle(x, 440, 290, 330, enabled ? 0x1b2340 : 0x1a1a1a, 0.95).setStrokeStyle(4, enabled ? 0x7fa8ff : 0x444444);
+      const icon = fit(this.add.image(x, 375, `powerup-${kind}`), 120).setAlpha(enabled ? 1 : 0.35);
+      const t1 = text(this, x, 475, name, 30, enabled ? '#ffffff' : '#666666');
+      const t2 = text(this, x, 540, desc, 18, enabled ? '#c8d8ff' : '#666666', { align: 'center' });
+      items.push(rect, icon, t1, t2);
+      this.choiceCards.push({ kind, rect, enabled });
+      if (enabled) {
+        rect.setInteractive({ useHandCursor: true })
+          .on('pointerover', () => this.highlightChoice(i))
+          .on('pointerup', () => this.chooseCard(i));
+      }
+    });
+    this.overlay = this.add.container(0, 0, items).setDepth(200);
+    this.highlightChoice(this.choiceCards.findIndex((c) => c.enabled));
+  }
+
+  private highlightChoice(i: number) {
+    this.choiceIndex = i;
+    this.choiceCards.forEach((c, j) => c.rect.setScale(j === i ? 1.06 : 1).setStrokeStyle(j === i ? 6 : 4, c.enabled ? (j === i ? 0xffd84a : 0x7fa8ff) : 0x444444));
+  }
+
+  private onChoiceKey(e: KeyboardEvent) {
+    if (this.state !== 'choosing') return;
+    const enabled = this.choiceCards.map((c, i) => (c.enabled ? i : -1)).filter((i) => i >= 0);
+    const pos = enabled.indexOf(this.choiceIndex);
+    if (e.key === 'ArrowLeft') this.highlightChoice(enabled[Math.max(0, pos - 1)]);
+    else if (e.key === 'ArrowRight') this.highlightChoice(enabled[Math.min(enabled.length - 1, pos + 1)]);
+    else if (e.key === 'Enter' || e.key === ' ') this.chooseCard(this.choiceIndex);
+    else if (['1', '2', '3'].includes(e.key)) this.chooseCard(Number(e.key) - 1);
+  }
+
+  private chooseCard(i: number) {
+    const card = this.choiceCards[i];
+    if (!card || !card.enabled || this.state !== 'choosing') return;
+    this.applyPowerUp(card.kind);
+    this.overlay?.destroy();
+    this.overlay = null;
+    this.level++;
+    this.wave = 1;
+    this.startWave();
+  }
+
+  /** Returns false if that power-up was already maxed. */
+  private applyPowerUp(kind: Kind): boolean {
+    audio.play('sfx-powerup');
+    if (kind === 'speed') {
+      if (this.speedStacks >= T.maxSpeedStacks) return false;
+      this.speedStacks++;
+    } else if (kind === 'multishot') {
+      if (this.multiStacks >= T.maxMultiStacks) return false;
+      this.multiStacks++;
+    } else {
+      this.hammers = Math.min(9, this.hammers + 1);
+    }
+    return true;
+  }
+
+  // ── Ship ────────────────────────────────────────────────────────────────────
+
+  private shipSpeed() {
+    return T.shipSpeed * (1 + T.shipSpeedPerBoss * this.bossesBeaten) * (1 + T.speedBoostPerStack * this.speedStacks);
+  }
+
+  private updateShip(dt: number) {
+    const s = this.ship;
+    if (!s.alive) {
+      if (this.state === 'gameOver') return;
+      s.respawn -= dt;
+      if (s.respawn <= 0) {
+        s.alive = true;
+        [s.x, s.y] = this.safestSpot();
+        s.immune = T.shipRespawnImmune;
+        s.img.setVisible(true);
+        this.bossLasers.forEach((l) => l.img.destroy());
+        this.bossLasers = [];
+      }
+      return;
+    }
+    if (s.immune > 0) s.immune -= dt;
+
+    const k = this.keys;
+    let mx = (k.RIGHT.isDown || k.D.isDown ? 1 : 0) - (k.LEFT.isDown || k.A.isDown ? 1 : 0);
+    let my = (k.DOWN.isDown || k.S.isDown ? 1 : 0) - (k.UP.isDown || k.W.isDown ? 1 : 0);
+    if (mx && my) {
+      mx *= Math.SQRT1_2;
+      my *= Math.SQRT1_2;
+    }
+    mx += this.touch.moveX;
+    my += this.touch.moveY;
+    const spd = this.shipSpeed();
+    s.x = Phaser.Math.Clamp(s.x + mx * spd * dt, SIZES.shipW / 2, WIDTH - SIZES.shipW / 2);
+    s.y = Phaser.Math.Clamp(s.y + my * spd * dt, SIZES.shipH / 2, HEIGHT - SIZES.shipH / 2);
+
+    s.bank += (Phaser.Math.Clamp(mx, -1, 1) * 0.28 - s.bank) * Math.min(1, dt * 7);
+    s.img.setPosition(s.x, s.y).setScale(s.scale * (1 - Math.abs(s.bank) * 0.6), s.scale).setRotation(s.bank * 0.4);
+    s.img.setAlpha(s.immune > 0 ? (Math.sin(this.time0 * 30) > 0 ? 0.3 : 1) : 1);
+  }
+
+  /** Respawn point: whichever candidate spot is farthest from every zombie and the boss. */
+  private safestSpot(): [number, number] {
+    let best: [number, number] = [WIDTH / 2, HEIGHT * 0.6];
+    let bestD = -1;
+    for (let gx = 1; gx <= 5; gx++) {
+      for (let gy = 1; gy <= 3; gy++) {
+        const x = (WIDTH * gx) / 6, y = (HEIGHT * gy) / 4;
+        let d = Infinity;
+        for (const z of this.zombies) if (z.alive) d = Math.min(d, Math.hypot(z.x - x, z.y - y));
+        if (this.boss) d = Math.min(d, Math.hypot(this.boss.x - x, this.boss.y - y) - this.boss.r);
+        if (d > bestD) {
+          bestD = d;
+          best = [x, y];
+        }
+      }
+    }
+    return best;
+  }
+
+  private tryFire() {
+    if (!this.ship.alive) return;
+    if (!this.keys.SPACE.isDown && !this.touch.firing) return;
+    if (this.time0 - this.lastFire < T.fireRate) return;
+    this.lastFire = this.time0;
+    if (this.ammo <= 0) {
+      audio.play('sfx-empty', {}, 0.25);
+      return;
+    }
+    this.ammo--;
+    audio.play('sfx-laser', {}, 0.03);
+    const { x, y } = this.ship;
+    const tipY = y - SIZES.shipH / 2;
+    this.addLaser(x - SIZES.laserGap, tipY, 0);
+    this.addLaser(x + SIZES.laserGap, tipY, 0);
+    const angles = this.multiStacks >= 1 ? [12, -12] : [];
+    if (this.multiStacks >= 2) angles.push(24, -24);
+    for (const a of angles) this.addLaser(x, tipY + 6, a);
+  }
+
+  private addLaser(x: number, y: number, angleDeg: number) {
+    const a = Phaser.Math.DegToRad(angleDeg);
+    const img = fit(this.add.image(x, y, 'laser'), 10, 24).setDepth(15).setRotation(a);
+    this.lasers.push({ img, x, y, vx: Math.sin(a) * T.laserSpeed, vy: -Math.cos(a) * T.laserSpeed, dead: false });
+  }
+
+  private killShip() {
+    const s = this.ship;
+    if (!s.alive || s.immune > 0 || T.invincible || this.state === 'gameOver') return;
+    s.alive = false;
+    s.respawn = 1.5;
+    s.img.setVisible(false);
+    this.fx.fire.explode(50, s.x, s.y);
+    this.fx.spark.explode(30, s.x, s.y);
+    this.cameras.main.shake(350, 0.012);
+    audio.play('sfx-player-die');
+    this.lives--;
+    this.touch.reset();
+    if (T.losePowerUpsOnDeath) {
+      this.speedStacks = 0;
+      this.multiStacks = 0;
+    }
+    if (this.lives <= 0) {
+      this.state = 'gameOver';
+      this.stateTimer = 2.5;
+      audio.stopMusic();
+      this.banner('GAME OVER', '', '#ff4444');
+    }
+  }
+
+  // ── Zombies ─────────────────────────────────────────────────────────────────
+
+  private addZombie(x: number, y: number, armored: boolean, barf: boolean, vx = 0, vy = 0) {
+    const img = fit(this.add.image(x, y, armored ? 'zombie-armored' : 'zombie'), SIZES.zombieR * 2.2).setDepth(10);
+    const z: Zombie = {
+      img, x, y, vx, vy, armored, barf,
+      hp: armored ? T.armoredHits : 1,
+      alive: true, respawn: 0, launch: barf ? 0.55 : 0, seed: Math.random(), flash: 0,
+    };
+    this.zombies.push(z);
+    return z;
+  }
+
+  private zombieSpeedMult() {
+    return 1 + T.zombieSpeedPerBoss * this.bossesBeaten;
+  }
+
+  private updateZombies(dt: number) {
+    const r = SIZES.zombieR;
+    const s = this.ship;
+    for (const z of this.zombies) {
+      if (!z.alive) {
+        if (z.respawn > 0 && this.state === 'playing') {
+          z.respawn -= dt;
+          if (z.respawn <= 0) {
+            [z.x, z.y] = this.edgeSpawn();
+            z.hp = z.armored ? T.armoredHits : 1;
+            z.alive = true;
+            z.img.setVisible(true).clearTint();
+          }
+        }
+        continue;
+      }
+
+      if (z.launch > 0) {
+        // Flying out of the boss's mouth
+        z.launch -= dt;
+        z.x += z.vx * dt;
+        z.y += z.vy * dt;
+        z.vx *= 1 - 3 * dt;
+        z.vy *= 1 - 3 * dt;
+      } else if (this.state !== 'levelComplete' && s.alive) {
+        const tx = s.x, ty = s.y;
+        const dist = Math.hypot(tx - z.x, ty - z.y);
+        let spd: number;
+        if (dist < T.zombieAggroDist) {
+          spd = T.zombieAggroSpeed * (0.6 + 0.4 * (1 - dist / T.zombieAggroDist));
+        } else {
+          const t = Math.max(0, 1 - dist / (T.zombieAggroDist * 4));
+          spd = T.zombieSpeed + (T.zombieAggroSpeed - T.zombieSpeed) * 0.4 * t;
+        }
+        spd *= this.zombieSpeedMult();
+        if (dist > 0.5) {
+          z.x += ((tx - z.x) / dist) * spd * dt;
+          z.y += ((ty - z.y) / dist) * spd * dt;
+        }
+      }
+
+      // Push apart so zombies don't merge into one blob
+      for (const o of this.zombies) {
+        if (o === z || !o.alive) continue;
+        const dx = z.x - o.x, dy = z.y - o.y;
+        const d2 = dx * dx + dy * dy;
+        const min = r * 1.7;
+        if (d2 > 0.01 && d2 < min * min) {
+          const d = Math.sqrt(d2);
+          const push = ((min - d) / min) * 120 * dt;
+          z.x += (dx / d) * push;
+          z.y += (dy / d) * push;
+        }
+      }
+
+      // Wrap top↔bottom only; never leave through the sides
+      const buf = r + 10;
+      if (z.y < -buf) z.y = HEIGHT + buf - 1;
+      if (z.y > HEIGHT + buf) z.y = -buf + 1;
+      z.x = Phaser.Math.Clamp(z.x, r, WIDTH - r);
+
+      z.img.setPosition(z.x, z.y).setRotation(Math.sin(this.time0 * 2.2 + z.seed * 9) * 0.12);
+      if (z.flash > 0) {
+        z.flash -= dt;
+        z.img.setTint(0x777777).setTintMode(Phaser.TintModes.ADD);
+      } else if (z.armored && z.hp < T.armoredHits) {
+        z.img.setTint(z.hp === 1 ? 0xff7766 : 0xffbbaa).setTintMode(Phaser.TintModes.MULTIPLY);
+      } else {
+        z.img.clearTint();
+      }
+    }
+  }
+
+  private hitZombie(z: Zombie, dmg: number, x: number, y: number) {
+    z.hp -= dmg;
+    if (z.hp > 0) {
+      z.flash = 0.06;
+      this.fx.spark.explode(6, x, y);
+      audio.play('sfx-armor-hit', {}, 0.04);
+      return;
+    }
+    this.killZombie(z);
+  }
+
+  private killZombie(z: Zombie) {
+    z.alive = false;
+    this.fx.goo.explode(z.armored ? 26 : 16, z.x, z.y);
+    if (z.armored) this.fx.spark.explode(10, z.x, z.y);
+    audio.play('sfx-zombie-die', {}, 0.03);
+    this.score += z.armored ? 30 : 10;
+    if (Math.random() < T.dropChance) this.addPickup(pick(KINDS), z.x, z.y, rand(-30, 30), rand(-30, 30), false);
+    if (z.barf || !T.zombieRespawn || this.wave === 6) {
+      z.img.destroy();
+      this.zombies = this.zombies.filter((o) => o !== z);
+    } else {
+      z.img.setVisible(false);
+      z.respawn = T.zombieRespawnSeconds;
+    }
+  }
+
+  // ── Boss ────────────────────────────────────────────────────────────────────
+
+  private spawnBoss() {
+    const lv = this.level;
+    const r = Math.min(SIZES.bossMaxR, SIZES.bossBaseR + (lv - 1) * 5);
+    const img = fit(this.add.image(WIDTH / 2, -r - 10, 'boss'), r * 2).setDepth(12);
+    const laserInterval = Math.max(0.5, T.bossLaserInterval - (lv - 1) * 0.2);
+    this.boss = {
+      img, baseScale: img.scale, x: WIDTH / 2, y: -r - 10, r,
+      hp: T.bossBaseHp * lv, maxHp: T.bossBaseHp * lv,
+      speed: T.bossBaseSpeed + T.bossSpeedPerLevel * (lv - 1),
+      entering: true, laserTimer: laserInterval, laserInterval, charging: 0,
+      barfTimer: rand(T.barfMinSeconds, T.barfMaxSeconds), barfIndex: 0, pausing: 0, flash: 0, dying: 0,
+    };
+    this.bossBar.label.setText(bossName(lv).toUpperCase());
+  }
+
+  private updateBoss(dt: number) {
+    const b = this.boss;
+    if (!b) return;
+    const s = this.ship;
+
+    if (b.dying > 0) {
+      b.dying -= dt;
+      if (Math.random() < dt * 14) {
+        const a = Math.random() * Math.PI * 2, d = Math.random() * b.r;
+        this.fx.fire.explode(14, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d);
+      }
+      b.img.setPosition(b.x + rand(-4, 4), b.y + rand(-4, 4)).setAlpha(Math.max(0, b.dying / 2.5));
+      if (b.dying <= 0) {
+        this.fx.goo.explode(80, b.x, b.y);
+        this.fx.fire.explode(60, b.x, b.y);
+        b.img.destroy();
+        this.boss = null;
+      }
+      return;
+    }
+
+    if (b.entering) {
+      b.y += 90 * dt;
+      if (b.y >= 170) b.entering = false;
+      b.img.setPosition(b.x, b.y);
+      return;
+    }
+    if (this.state !== 'playing') {
+      b.img.setPosition(b.x, b.y);
+      return;
+    }
+
+    let scale = b.baseScale;
+    if (b.pausing > 0) {
+      // Concentrating... no lasers, no movement — the player's chance to attack!
+      b.pausing -= dt;
+      scale *= 1 + 0.07 * Math.sin(this.time0 * 28) + 0.05 * (1 - b.pausing / T.barfPauseSeconds);
+      b.img.setTint(0xd9a0ff).setTintMode(Phaser.TintModes.MULTIPLY);
+      if (Math.random() < dt * 30) {
+        const a = Math.random() * Math.PI * 2;
+        this.fx.purple.explode(2, b.x + Math.cos(a) * b.r * 1.3, b.y + Math.sin(a) * b.r * 1.3);
+      }
+      if (b.pausing <= 0) this.barf(b);
+    } else {
+      const angry = s.alive && Math.hypot(s.x - b.x, s.y - b.y) < T.zombieAggroDist * 2;
+      const tx = s.alive ? s.x : WIDTH / 2, ty = s.alive ? s.y : HEIGHT / 3;
+      const d = Math.hypot(tx - b.x, ty - b.y);
+      if (d > 0.5) {
+        const v = b.speed * (angry ? 2 : 1);
+        b.x += ((tx - b.x) / d) * v * dt;
+        b.y += ((ty - b.y) / d) * v * dt;
+      }
+      if (b.flash > 0) b.img.setTint(0x777777).setTintMode(Phaser.TintModes.ADD);
+      else if (angry) b.img.setTint(0xff8080).setTintMode(Phaser.TintModes.MULTIPLY);
+      else b.img.clearTint();
+
+      // Laser: 0.25s charge-up, then fire from the edge facing the ship
+      if (b.charging > 0) {
+        b.charging -= dt;
+        this.fx.fire.explode(2, b.x + rand(-b.r, b.r) * 0.5, b.y + rand(-b.r, b.r) * 0.5);
+        if (b.charging <= 0 && s.alive) this.fireBossLaser(b);
+      } else {
+        b.laserTimer -= dt;
+        if (b.laserTimer <= 0) {
+          b.charging = 0.25;
+          b.laserTimer = b.laserInterval * rand(0.6, 1.4);
+        }
+      }
+
+      // Barf timer
+      b.barfTimer -= dt;
+      if (b.barfTimer <= 0 && b.charging <= 0) {
+        b.pausing = T.barfPauseSeconds;
+        const stingerRate = Math.pow(2, (-T.barfStingerSemitones * b.barfIndex) / 12);
+        audio.play('sfx-barf-stinger', { rate: stingerRate });
+      }
+    }
+    if (b.flash > 0) b.flash -= dt;
+    b.img.setPosition(b.x, b.y).setScale(scale);
+  }
+
+  private fireBossLaser(b: Boss) {
+    const s = this.ship;
+    const dx = s.x - b.x, dy = s.y - b.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const x = b.x + (dx / d) * b.r, y = b.y + (dy / d) * b.r;
+    const img = fit(this.add.image(x, y, 'boss-laser'), 24).setDepth(18);
+    this.bossLasers.push({ img, x, y, vx: (dx / d) * T.bossLaserSpeed, vy: (dy / d) * T.bossLaserSpeed, dead: false });
+    this.cameras.main.flash(60, 255, 160, 60, false);
+    audio.play('sfx-boss-laser');
+  }
+
+  /** The boss barfs zombies out of its mouth — more and tougher each time. */
+  private barf(b: Boss) {
+    const n = T.barfBaseCount + T.barfCountGrowth * b.barfIndex;
+    const armoredShare = Math.min(1, T.barfArmoredStep * b.barfIndex);
+    const mx = b.x, my = b.y + b.r * BOSS_MOUTH_Y;
+    for (let i = 0; i < n; i++) {
+      const a = Phaser.Math.DegToRad(rand(15, 165)); // downward fan
+      const v = rand(220, 420);
+      this.addZombie(mx, my, Math.random() < armoredShare, true, Math.cos(a) * v, Math.sin(a) * v);
+    }
+    if (Math.random() < T.barfPowerUpChance) {
+      this.addPickup(pick(KINDS), mx, my, rand(-120, 120), rand(120, 220), false);
+    }
+    this.fx.goo.explode(60, mx, my);
+    this.cameras.main.shake(220, 0.008);
+    audio.play('sfx-barf');
+    b.barfIndex++;
+    audio.setMusicRate(Math.max(0.5, Math.pow(2, (-T.bossMusicSemitones * b.barfIndex) / 12)));
+    b.barfTimer = rand(T.barfMinSeconds, T.barfMaxSeconds);
+    b.img.clearTint();
+  }
+
+  private hitBoss(b: Boss, dmg: number, x: number, y: number) {
+    if (b.dying > 0 || b.entering) return;
+    b.hp = Math.max(0, b.hp - dmg);
+    b.flash = 0.05;
+    this.fx.spark.explode(4, x, y);
+    audio.play('sfx-boss-hit', {}, 0.06);
+    if (b.hp <= 0) this.killBoss(b);
+  }
+
+  private killBoss(b: Boss) {
+    b.dying = 2.5;
+    b.pausing = 0;
+    b.img.clearTint();
+    this.score += 500 * this.level;
+    this.bossesBeaten++;
+    const gained = this.lives < T.maxLives;
+    this.lives = Math.min(T.maxLives, this.lives + 1);
+    this.bossLasers.forEach((l) => l.img.destroy());
+    this.bossLasers = [];
+    this.cameras.main.shake(2400, 0.006);
+    audio.play('sfx-boss-die');
+    audio.setMusicRate(1);
+    this.floatText(b.x, b.y - b.r - 20, gained ? 'BOSS DEFEATED!  +1 LIFE' : 'BOSS DEFEATED!', '#ffd84a', 30);
+  }
+
+  // ── Shots & collisions ──────────────────────────────────────────────────────
+
+  private updateShots(dt: number) {
+    for (const list of [this.lasers, this.bossLasers]) {
+      for (const l of list) {
+        l.x += l.vx * dt;
+        l.y += l.vy * dt;
+        l.img.setPosition(l.x, l.y);
+        if (l.x < -30 || l.x > WIDTH + 30 || l.y < -30 || l.y > HEIGHT + 30) l.dead = true;
+      }
+    }
+    this.prune();
+  }
+
+  private prune() {
+    const keep = (l: Shot) => {
+      if (l.dead) l.img.destroy();
+      return !l.dead;
+    };
+    this.lasers = this.lasers.filter(keep);
+    this.bossLasers = this.bossLasers.filter(keep);
+  }
+
+  private collide() {
+    const zr = SIZES.zombieR;
+    const b = this.boss;
+    for (const l of this.lasers) {
+      for (const z of this.zombies) {
+        if (!z.alive || l.dead) continue;
+        if ((l.x - z.x) ** 2 + (l.y - z.y) ** 2 < (zr + 3) ** 2) {
+          l.dead = true;
+          this.hitZombie(z, 1, l.x, l.y);
+        }
+      }
+      if (!l.dead && b && !b.dying && (l.x - b.x) ** 2 + (l.y - b.y) ** 2 < b.r ** 2) {
+        l.dead = true;
+        this.hitBoss(b, 1, l.x, l.y);
+      }
+    }
+    this.prune();
+
+    const s = this.ship;
+    if (!s.alive) return;
+    const hr = SIZES.shipHitR;
+    for (const l of this.bossLasers) {
+      if (Math.hypot(l.x - s.x, l.y - s.y) < hr + 6) {
+        l.dead = true;
+        this.killShip();
+        return;
+      }
+    }
+    for (const z of this.zombies) {
+      if (z.alive && Math.hypot(z.x - s.x, z.y - s.y) < zr + hr - 4) {
+        this.killShip();
+        return;
+      }
+    }
+    if (b && !b.dying && Math.hypot(b.x - s.x, b.y - s.y) < b.r + hr - 6) this.killShip();
+  }
+
+  // ── Ammo recharge ───────────────────────────────────────────────────────────
+
+  private updateRecharge(dt: number) {
+    if (this.ammo >= T.rechargeBelow) {
+      this.rechargeTimer = 0;
+      return;
+    }
+    this.rechargeTimer += dt;
+    if (this.rechargeTimer >= T.rechargeSeconds) {
+      this.rechargeTimer = 0;
+      this.ammo += T.rechargeAmount;
+      this.floatText(this.ship.x, this.ship.y - 50, `+${T.rechargeAmount} AMMO`, '#66ffcc');
+    }
+  }
+
+  // ── Power-up pickups ────────────────────────────────────────────────────────
+
+  private addPickup(kind: Kind, x: number, y: number, vx: number, vy: number, floater: boolean) {
+    const img = fit(this.add.image(x, y, `powerup-${kind}`), SIZES.pickupR * 2).setDepth(5);
+    this.pickups.push({ img, kind, x, y, vx, vy, life: T.pickupLifetime, floater, dead: false, t: Math.random() * 6 });
+  }
+
+  private updateFloaters(dt: number) {
+    this.floaterTimer -= dt;
+    if (this.floaterTimer > 0) return;
+    this.floaterTimer = rand(T.floaterMinSeconds, T.floaterMaxSeconds);
+    const left = Math.random() < 0.5;
+    this.addPickup(pick(KINDS), left ? -30 : WIDTH + 30, rand(140, HEIGHT - 140), left ? 110 : -110, 0, true);
+  }
+
+  private updatePickups(dt: number) {
+    const s = this.ship;
+    for (const p of this.pickups) {
+      p.t += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt + (p.floater ? Math.sin(p.t * 3) * 40 * dt : 0);
+      if (!p.floater) {
+        p.vx *= 1 - 2 * dt;
+        p.vy *= 1 - 2 * dt;
+        p.life -= dt;
+        if (p.life <= 0) p.dead = true;
+        p.x = Phaser.Math.Clamp(p.x, 20, WIDTH - 20);
+        p.y = Phaser.Math.Clamp(p.y, 20, HEIGHT - 20);
+      } else if (p.x < -60 || p.x > WIDTH + 60) {
+        p.dead = true;
+      }
+      p.img.setPosition(p.x, p.y).setScale(p.img.scale).setAlpha(!p.floater && p.life < 2 && Math.sin(p.t * 20) > 0 ? 0.3 : 1);
+      p.img.setAngle(Math.sin(p.t * 2) * 10);
+      if (s.alive && !p.dead && Math.hypot(p.x - s.x, p.y - s.y) < SIZES.pickupR + SIZES.shipHitR + 8) {
+        p.dead = true;
+        const ok = this.applyPowerUp(p.kind);
+        const names: Record<Kind, string> = { speed: '+SPEED', multishot: '+MULTI-SHOT', hammer: '+HAMMER (press H)' };
+        if (ok) this.floatText(p.x, p.y - 30, names[p.kind], '#ffd84a');
+        else {
+          this.score += 100;
+          this.floatText(p.x, p.y - 30, 'MAXED!  +100', '#ffd84a');
+        }
+        this.fx.spark.explode(16, p.x, p.y);
+      }
+    }
+    this.pickups = this.pickups.filter((p) => {
+      if (p.dead) p.img.destroy();
+      return !p.dead;
+    });
+  }
+
+  // ── Hammer ──────────────────────────────────────────────────────────────────
+
+  /** Smashes up to 10 random zombies on screen. The boss counts as one target. */
+  private useHammer() {
+    if (this.paused || this.hammers <= 0 || this.state !== 'playing' || !this.ship.alive) return;
+    const onScreen = (x: number, y: number) => x > -10 && x < WIDTH + 10 && y > -10 && y < HEIGHT + 10;
+    const zs = Phaser.Utils.Array.Shuffle(this.zombies.filter((z) => z.alive && onScreen(z.x, z.y)));
+    const b = this.boss && !this.boss.dying && !this.boss.entering ? this.boss : null;
+    const targets: (Zombie | Boss)[] = [...(b ? [b] : []), ...zs].slice(0, T.hammerTargets);
+    if (targets.length === 0) {
+      this.floatText(this.ship.x, this.ship.y - 50, 'NO ZOMBIES TO SMASH', '#aabbcc');
+      return;
+    }
+    this.hammers--;
+    targets.forEach((t, i) => this.time.delayedCall(i * 90, () => this.smash(t)));
+  }
+
+  private smash(t: Zombie | Boss) {
+    const isBoss = 'maxHp' in t;
+    if (isBoss ? t.dying > 0 || this.boss !== t : !(t as Zombie).alive) return;
+    const size = isBoss ? 200 : 80;
+    const h = fit(this.add.image(t.x, t.y - size * 0.6, 'hammer'), size).setDepth(30).setAngle(-70);
+    this.tweens.add({
+      targets: h, angle: 15, y: t.y - size * 0.1, duration: 130, ease: 'Quad.in',
+      onComplete: () => {
+        const ring = this.add.image(t.x, t.y, 'ring').setDepth(29).setTint(0xd9a6ff).setScale(0.3);
+        this.tweens.add({ targets: ring, scale: isBoss ? 4 : 2, alpha: 0, duration: 300, onComplete: () => ring.destroy() });
+        this.tweens.add({ targets: h, alpha: 0, duration: 250, delay: 80, onComplete: () => h.destroy() });
+        this.fx.purple.explode(20, t.x, t.y);
+        this.cameras.main.shake(90, 0.008);
+        audio.play('sfx-hammer', {}, 0.05);
+        if (isBoss) this.hitBoss(t as Boss, Math.ceil(((t as Boss).maxHp * T.hammerBossDamagePct) / 100), t.x, t.y);
+        else if ((t as Zombie).alive) this.killZombie(t as Zombie);
+      },
+    });
+  }
+
+  // ── Pause & cheats ──────────────────────────────────────────────────────────
+
+  private togglePause() {
+    if (this.state === 'choosing' || this.state === 'gameOver') return;
+    this.paused = !this.paused;
+    this.touch.reset();
+    if (this.paused) {
+      this.tweens.pauseAll();
+      this.time.paused = true;
+      const items: Phaser.GameObjects.GameObject[] = [
+        this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.7),
+        text(this, WIDTH / 2, 220, 'PAUSED', 72),
+        button(this, WIDTH / 2, 360, 'RESUME', () => this.togglePause()),
+        button(this, WIDTH / 2, 440, 'TUNING ⚙', () => this.game.events.emit('toggle-tuning'), 320, 60, 0x44506a),
+        button(this, WIDTH / 2, 520, 'QUIT TO MENU', () => this.scene.start('Title'), 320, 60, 0x8a2a2a),
+      ];
+      this.overlay = this.add.container(0, 0, items).setDepth(250);
+    } else {
+      this.tweens.resumeAll();
+      this.time.paused = false;
+      this.overlay?.destroy();
+      this.overlay = null;
+    }
+  }
+
+  private cheat(c: string) {
+    if (this.paused) this.togglePause();
+    if (c === 'powerups') {
+      this.speedStacks = T.maxSpeedStacks;
+      this.multiStacks = T.maxMultiStacks;
+      this.hammers = Math.min(9, this.hammers + 3);
+      this.ammo += 100;
+      return;
+    }
+    if (this.state !== 'playing' && this.state !== 'intro') return;
+    this.zombies.forEach((z) => z.img.destroy());
+    this.zombies = [];
+    this.spawnQueue = [];
+    if (this.boss) {
+      this.boss.img.destroy();
+      this.boss = null;
+    }
+    if (c === 'boss') this.wave = 6;
+    else if (this.wave < 6) this.wave++;
+    else return this.levelComplete();
+    this.startWave();
+  }
+
+  // ── Presentation ────────────────────────────────────────────────────────────
+
+  private makeFx() {
+    const base = { emitting: false, lifespan: { min: 300, max: 700 } };
+    this.fx = {
+      goo: this.add.particles(0, 0, 'goo', { ...base, speed: { min: 60, max: 260 }, scale: { start: 0.9, end: 0 }, tint: [0x6fdc3a, 0x3f9a1a, 0xa8ff6a] }).setDepth(25),
+      spark: this.add.particles(0, 0, 'spark', { ...base, speed: { min: 80, max: 320 }, scale: { start: 0.8, end: 0 }, tint: [0xffffff, 0xffee88], blendMode: 'ADD' }).setDepth(26),
+      fire: this.add.particles(0, 0, 'goo', { ...base, speed: { min: 40, max: 240 }, scale: { start: 1.2, end: 0 }, tint: [0xff5500, 0xffaa00, 0xffdd55], blendMode: 'ADD' }).setDepth(26),
+      purple: this.add.particles(0, 0, 'spark', { ...base, speed: { min: 50, max: 260 }, scale: { start: 1, end: 0 }, tint: [0xbb66ff, 0xe6c2ff], blendMode: 'ADD' }).setDepth(26),
+    };
+  }
+
+  private makeHud() {
+    const left = (x: number, y: number, s: string, size = 22, color = '#ffffff') =>
+      text(this, x, y, s, size, color).setOrigin(0, 0).setDepth(100);
+    const scoreX = isTouch() ? WIDTH - 96 : WIDTH - 20;
+    this.hud = {
+      level: left(20, 14, ''),
+      ammo: left(20, 84, ''),
+      score: text(this, scoreX, 14, '', 26).setOrigin(1, 0).setDepth(100),
+      zombies: text(this, WIDTH / 2, 16, '', 20, '#c8e8c8').setOrigin(0.5, 0).setDepth(100),
+    };
+    this.lifeIcons = Array.from({ length: 9 }, (_, i) =>
+      fit(this.add.image(34 + i * 30, 62, 'ship'), 22, 28).setDepth(100).setVisible(false));
+    this.puIcons = {} as typeof this.puIcons;
+    KINDS.forEach((k, i) => {
+      const icon = fit(this.add.image(36 + i * 76, 136, `powerup-${k}`), 34).setDepth(100);
+      const label = left(56 + i * 76, 124, '', 18);
+      this.puIcons[k] = { icon, label };
+    });
+    const bw = 560;
+    this.bossBar = {
+      bg: this.add.rectangle(WIDTH / 2, 30, bw + 6, 26, 0x000000, 0.8).setStrokeStyle(2, 0xff5544).setDepth(100),
+      fill: this.add.rectangle(WIDTH / 2 - bw / 2, 30, bw, 20, 0xff3322).setOrigin(0, 0.5).setDepth(101),
+      label: text(this, WIDTH / 2, 58, '', 18, '#ffaaaa').setDepth(101),
+    };
+  }
+
+  private setText(t: Phaser.GameObjects.Text, s: string) {
+    if (t.text !== s) t.setText(s);
+  }
+
+  private updateHud() {
+    this.setText(this.hud.level, `LEVEL ${this.level}  ·  ${this.wave === 6 ? 'BOSS' : `WAVE ${this.wave}/5`}`);
+    this.setText(this.hud.score, `SCORE ${this.score}`);
+    this.lifeIcons.forEach((ic, i) => ic.setVisible(i < this.lives));
+
+    const empty = this.ammo < T.rechargeBelow;
+    const recharge = empty ? `   RECHARGING ${(T.rechargeSeconds - this.rechargeTimer).toFixed(1)}s` : '';
+    this.setText(this.hud.ammo, `AMMO ${this.ammo}${recharge}`);
+    this.hud.ammo.setColor(this.ammo === 0 ? (Math.sin(this.time0 * 10) > 0 ? '#ff4444' : '#ffaaaa') : this.ammo < 10 ? '#ffaa44' : '#ffffff');
+
+    const counts: Record<Kind, number> = { speed: this.speedStacks, multishot: this.multiStacks, hammer: this.hammers };
+    for (const k of KINDS) {
+      const n = counts[k];
+      this.puIcons[k].icon.setAlpha(n > 0 ? 1 : 0.25);
+      this.setText(this.puIcons[k].label, k === 'hammer' ? `×${n}${n > 0 && !isTouch() ? ' H' : ''}` : `${n}`);
+      this.puIcons[k].label.setAlpha(n > 0 ? 1 : 0.4);
+    }
+    this.touch.setHammers(this.hammers);
+
+    const b = this.boss;
+    const showBoss = !!b && !b.entering;
+    this.bossBar.bg.setVisible(showBoss);
+    this.bossBar.fill.setVisible(showBoss);
+    this.bossBar.label.setVisible(showBoss);
+    if (b) this.bossBar.fill.width = 560 * (b.hp / b.maxHp);
+
+    const alive = this.zombies.filter((z) => z.alive).length + this.spawnQueue.length;
+    this.setText(this.hud.zombies, showBoss ? '' : this.state === 'playing' ? `ZOMBIES ${alive}` : '');
+    if (!showBoss && this.wave === 6 && alive > 0) this.setText(this.hud.zombies, `FINISH THE BARF ZOMBIES: ${alive}`);
+  }
+
+  private banner(title: string, sub: string, color = '#ffffff') {
+    const t1 = text(this, WIDTH / 2, HEIGHT / 2 - 30, title, 64, color).setDepth(110);
+    const t2 = text(this, WIDTH / 2, HEIGHT / 2 + 35, sub, 26, '#dddddd').setDepth(110);
+    for (const t of [t1, t2]) {
+      t.setScale(0.6).setAlpha(0);
+      this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 250, ease: 'Back.out' });
+      this.tweens.add({ targets: t, alpha: 0, duration: 400, delay: 1800, onComplete: () => t.destroy() });
+    }
+  }
+
+  private floatText(x: number, y: number, s: string, color = '#ffffff', size = 20) {
+    const t = text(this, x, y, s, size, color).setDepth(110);
+    this.tweens.add({ targets: t, y: y - 50, alpha: 0, duration: 1300, ease: 'Quad.out', onComplete: () => t.destroy() });
+  }
+
+  private drawHitboxes() {
+    const g = this.hitboxes;
+    g.clear();
+    if (!T.showHitboxes) return;
+    g.lineStyle(1, 0x00ff00);
+    if (this.ship.alive) g.strokeCircle(this.ship.x, this.ship.y, SIZES.shipHitR);
+    for (const z of this.zombies) if (z.alive) g.strokeCircle(z.x, z.y, SIZES.zombieR);
+    if (this.boss) g.strokeCircle(this.boss.x, this.boss.y, this.boss.r);
+    for (const p of this.pickups) g.strokeCircle(p.x, p.y, SIZES.pickupR);
+  }
+}

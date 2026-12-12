@@ -1,0 +1,39 @@
+import Phaser from 'phaser';
+import { audio } from './audio';
+import { HEIGHT, WIDTH } from './config';
+import { BootScene } from './scenes/BootScene';
+import { GameOverScene } from './scenes/GameOverScene';
+import { GameScene } from './scenes/GameScene';
+import { HighScoresScene } from './scenes/HighScoresScene';
+import { LevelSelectScene } from './scenes/LevelSelectScene';
+import { TitleScene } from './scenes/TitleScene';
+import { toggleTuning } from './tuning';
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: WIDTH,
+  height: HEIGHT,
+  backgroundColor: '#05060d',
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  input: { activePointers: 4 },
+  // ?timer keeps the game running in a hidden/background tab (for automated testing)
+  fps: { forceSetTimeOut: new URLSearchParams(location.search).has('timer'), target: 60 },
+  scene: [BootScene, TitleScene, LevelSelectScene, GameScene, GameOverScene, HighScoresScene],
+});
+
+// Sound can only start after the first tap / key press.
+const unlock = () => audio.unlock();
+window.addEventListener('pointerdown', unlock);
+window.addEventListener('keydown', unlock);
+
+window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement) return;
+  if (e.key === '`') toggleTuning(game);
+  if (e.key === 'm' || e.key === 'M') audio.toggleMute();
+});
+
+game.events.on('toggle-tuning', () => toggleTuning(game));
+
+// Handy for debugging in the browser console during development.
+if (import.meta.env.DEV) (window as unknown as { game: Phaser.Game }).game = game;
