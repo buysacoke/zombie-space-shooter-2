@@ -25,11 +25,11 @@ export class HighScoresScene extends Phaser.Scene {
       const y = 190 + i * 42;
       const color = i === data.highlight ? '#ffd84a' : '#ffffff';
       const row = [
-        text(this, 300, y, `${i + 1}.`, 26, color),
-        text(this, 480, y, s.name, 26, color),
-        text(this, 720, y, `${s.score}`, 26, color),
-        text(this, 870, y, `LV ${s.level}`, 22, '#9fcf9f'),
-        text(this, 1020, y, s.date, 18, '#8899aa'),
+        text(this, 250, y, `${i + 1}.`, 26, color).setOrigin(1, 0.5),
+        fitName(text(this, 275, y, s.name, 26, color).setOrigin(0, 0.5), 420),
+        text(this, 860, y, `${s.score}`, 26, color).setOrigin(1, 0.5),
+        text(this, 900, y, `LV ${s.level}`, 22, '#9fcf9f').setOrigin(0, 0.5),
+        text(this, 1010, y, s.date, 18, '#8899aa').setOrigin(0, 0.5),
       ];
       if (i === data.highlight) {
         this.tweens.add({ targets: row, alpha: 0.35, duration: 350, yoyo: true, repeat: -1 });
@@ -46,4 +46,17 @@ export class HighScoresScene extends Phaser.Scene {
   update(_t: number, delta: number) {
     this.stars.update(delta / 1000);
   }
+}
+
+/** Long names shrink to fit (down to 16px), then get cut off with "…". */
+function fitName(t: Phaser.GameObjects.Text, maxW: number) {
+  let size = 26;
+  while (t.width > maxW && size > 16) {
+    size -= 2;
+    t.setFontSize(size);
+  }
+  const full = t.text;
+  let n = full.length;
+  while (t.width > maxW && n > 1) t.setText(full.slice(0, --n) + '…');
+  return t;
 }

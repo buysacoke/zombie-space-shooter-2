@@ -3,7 +3,7 @@
 Zombie Space Shooter 2: sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, read-only reference, by Louis).
 
 ## Status
-**Prototype v0.1.** Playable with placeholder art and synth sounds. Goal right now: nail visuals, sounds and level progression before building the full game.
+**Prototype v0.2.** Playable with code-drawn art and synth sounds. **Art direction (decided): keep the retro arcade look drawn in code**, not realistic renders. Goal right now: polish visuals, sounds and level progression, then put it online with a global leaderboard.
 
 ## Source of Truth
 - `design/GDD.md`: the game design doc. Update it as decisions are made, and keep its "Open Questions" list current.
@@ -11,15 +11,16 @@ Zombie Space Shooter 2: sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-spa
 - `assets/README.md`: drop-in file names for sprites and sounds.
 
 ## Run
-- `npm run dev`: serves on http://localhost:5173 and on the LAN (for iPad testing on the same Wi-Fi).
+- `npm run dev`: serves on http://localhost:5173 and on the LAN (for iPad testing on the same Wi-Fi). The user keeps it running in a Terminal tab; `.claude/launch.json` attaches the preview to that server instead of starting its own.
 - `npm run typecheck` / `npm run build`
 - Add `?timer` to the URL to keep the game loop running in a hidden tab (automated testing). In dev, `window.game` is the Phaser game.
 
 ## Architecture (Phaser 4 + TypeScript + Vite)
-- `src/config.ts`: every tunable number (`T`), persisted in localStorage and edited live by the tuning panel (`src/tuning.ts`, ` key). New gameplay numbers go here, not inline.
+- `src/config.ts`: every tunable number (`T`). New gameplay numbers go here, not inline. The tuning panel (`src/tuning.ts`, ` key) exists **only in the dev build** (`TUNABLE = import.meta.env.DEV`); production always uses `DEFAULTS`. Saved tweaks store only diffs from DEFAULTS; bump `TUNING_VERSION` when re-tuning defaults so old tweaks are dropped.
 - `src/assets.ts`: drop-in sprites via `import.meta.glob('assets/sprites/*')`. Each has a placeholder drawn with Graphics. Always size sprites with `fit()` so any image dimensions work.
 - `src/audio.ts`: Web Audio manager. Drop-in files from `assets/audio/`, with synth fallbacks for every sound and the music.
-- `src/scenes/GameScene.ts`: all gameplay (waves, zombies, boss + barf, power-ups, hammer, HUD). Collisions are hand-rolled circles; no physics engine.
+- `src/scenes/GameScene.ts`: all gameplay (waves, zombies, boss + barf, power-ups incl. the rare Cheeseburger, hammer, HUD). Collisions are hand-rolled circles; no physics engine.
+- `src/game/dimension.ts`: the boss dimension (rainbow + floating islands, warp in/out).
 - `src/game/touch.ts`: iPad controls. `src/save.ts`: unlocked level + local high scores.
 
 ## Working Rules

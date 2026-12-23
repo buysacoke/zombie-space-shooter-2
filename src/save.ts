@@ -2,6 +2,7 @@
 
 const UNLOCK_KEY = 'zss2.unlockedLevel';
 const SCORES_KEY = 'zss2.highScores';
+export const NAME_MAX = 24;
 
 export interface HighScore {
   name: string;

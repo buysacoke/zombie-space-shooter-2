@@ -15,8 +15,11 @@ export const SPRITES: Record<string, string> = {
   'powerup-speed': 'Speed power-up icon',
   'powerup-multishot': 'Multi-shot power-up icon',
   'powerup-hammer': 'Hammer power-up icon',
+  'powerup-cheeseburger': 'Cheeseburger power-up icon (rare: one of every power-up)',
   hammer: 'Hammer that slams down on zombies',
   background: 'Space background (fills the screen)',
+  'background-boss': 'Boss dimension background (replaces the rainbow; islands still float over it)',
+  'boss-island': 'One black floating island for the boss dimension (transparent PNG)',
 };
 
 function byName(urls: Record<string, string>): Record<string, string> {
@@ -131,6 +134,19 @@ const DRAW: Record<string, [number, number, (g: G) => void]> = {
   'powerup-hammer': [80, 80, (g) => {
     pickupBase(g, 0xbb66ff);
     drawHammer(g, 40, 40, 0.75);
+  }],
+
+  'powerup-cheeseburger': [80, 80, (g) => {
+    pickupBase(g, 0xffd84a);
+    // Top bun + sesame seeds
+    g.fillStyle(0xe0952f).fillEllipse(40, 30, 44, 26).fillRect(18, 30, 44, 6);
+    g.fillStyle(0xfff2c8).fillEllipse(32, 24, 4, 2.5).fillEllipse(44, 21, 4, 2.5).fillEllipse(50, 28, 4, 2.5).fillEllipse(37, 30, 4, 2.5);
+    // Lettuce, cheese, patty
+    g.fillStyle(0x5fd13a).fillRoundedRect(16, 36, 48, 6, 3);
+    g.fillStyle(0xffd21f).fillTriangle(18, 41, 62, 41, 44, 51).fillRect(18, 41, 44, 4);
+    g.fillStyle(0x6b3a1e).fillRoundedRect(18, 44, 44, 9, 4);
+    // Bottom bun
+    g.fillStyle(0xe0952f).fillRoundedRect(19, 53, 42, 9, 4);
   }],
 
   hammer: [96, 96, (g) => drawHammer(g, 48, 48, 1.2)],

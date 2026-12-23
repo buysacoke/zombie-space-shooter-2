@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { audio } from '../audio';
 import { WIDTH } from '../config';
-import { addHighScore, isHighScore } from '../save';
+import { NAME_MAX, addHighScore, isHighScore } from '../save';
 import { Starfield, button, text } from '../ui';
 
 interface Data {
@@ -42,7 +42,7 @@ export class GameOverScene extends Phaser.Scene {
     const save = () => {
       if (saved) return;
       saved = true;
-      const name = (input.value.trim() || 'ANON').toUpperCase().slice(0, 10);
+      const name = (input.value.trim() || 'ANON').toUpperCase().slice(0, NAME_MAX);
       try { localStorage.setItem('zss2.lastName', name); } catch { /* ignore */ }
       input.style.display = 'none';
       input.removeEventListener('keydown', onKey);

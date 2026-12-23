@@ -1,5 +1,7 @@
 # ChatGPT Image Prompts — Round 1 (Prototype Art)
 
+> **Not in use (2026-12-22).** We tried these and prefer the game's own retro arcade look, drawn in code (GDD §10). Kept for reference. The STYLE block below asks for glossy 3D renders, so rewrite it before using any of these prompts again.
+
 ## How to use these
 
 1. **Start with Prompt 0 (the style frame).** Regenerate and tweak it until you love the look. It sets the style for everything else.

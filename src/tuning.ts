@@ -20,7 +20,7 @@ const FOLDERS: Record<string, Partial<Record<keyof Tuning, Range | null>>> = {
   Zombies: {
     zombieSpeed: [10, 300, 1], zombieAggroSpeed: [10, 500, 5], zombieAggroDist: [0, 600, 5],
     zombieSpeedPerBoss: [0, 1, 0.05], waveBaseCount: [1, 30, 1], wavePerWaveCount: [0, 10, 1],
-    spawnSpreadSeconds: [0, 15, 0.5], zombieRespawn: null, zombieRespawnSeconds: [1, 30, 1],
+    spawnSpreadSeconds: [0, 15, 0.5], spawnSafeRadius: [0, 500, 10], zombieRespawn: null, zombieRespawnSeconds: [1, 30, 1],
     armoredHits: [2, 10, 1], armoredStartWave: [1, 30, 1], armoredChancePerWave: [0, 0.3, 0.01],
     armoredChanceMax: [0, 1, 0.05],
   },
@@ -32,7 +32,7 @@ const FOLDERS: Record<string, Partial<Record<keyof Tuning, Range | null>>> = {
     barfStingerSemitones: [0, 6, 0.5], bossMusicSemitones: [0, 4, 0.25],
   },
   'Power-ups': {
-    dropChance: [0, 0.5, 0.01], floaterMinSeconds: [3, 120, 1], floaterMaxSeconds: [3, 120, 1],
+    dropChance: [0, 0.5, 0.01], cheeseburgerChance: [0, 1, 0.01], floaterMinSeconds: [3, 120, 1], floaterMaxSeconds: [3, 120, 1],
     pickupLifetime: [2, 30, 1], maxSpeedStacks: [1, 6, 1], maxMultiStacks: [1, 4, 1],
     hammerTargets: [1, 50, 1], hammerBossDamagePct: [0, 100, 5], losePowerUpsOnDeath: null,
   },
@@ -68,6 +68,7 @@ function build(game: Phaser.Game): GUI {
     'Skip to boss wave': () => game.events.emit('cheat', 'boss'),
     'Skip to next wave': () => game.events.emit('cheat', 'wave'),
     'Give power-ups': () => game.events.emit('cheat', 'powerups'),
+    'Drop a cheeseburger': () => game.events.emit('cheat', 'cheeseburger'),
     'Unlock levels 1–10': () => unlockLevel(10),
     'Clear progress & scores': () => {
       if (confirm('Clear unlocked levels and high scores on this device?')) {

@@ -47,12 +47,15 @@ export function button(
 
 /** Scrolling three-layer starfield, plus the background image if one was dropped in. */
 export class Starfield {
-  private stars: { img: Phaser.GameObjects.Image; speed: number }[] = [];
+  private stars: { img: Phaser.GameObjects.Image; speed: number; scale: number }[] = [];
+  private bg: Phaser.GameObjects.Image | null = null;
+  private warp = 1;
+  private warpTarget = 1;
 
   constructor(scene: Phaser.Scene, hasBackground: boolean) {
     if (hasBackground) {
-      const bg = scene.add.image(WIDTH / 2, HEIGHT / 2, 'background').setDepth(-100);
-      bg.setScale(Math.max(WIDTH / bg.width, HEIGHT / bg.height));
+      this.bg = scene.add.image(WIDTH / 2, HEIGHT / 2, 'background').setDepth(-100);
+      this.bg.setScale(Math.max(WIDTH / this.bg.width, HEIGHT / this.bg.height));
     }
     const layers = [
       { n: 70, speed: 18, alpha: 0.35, scale: 0.6 },
@@ -66,14 +69,27 @@ export class Starfield {
           .setAlpha(l.alpha)
           .setScale(l.scale)
           .setDepth(-90);
-        this.stars.push({ img, speed: l.speed });
+        this.stars.push({ img, speed: l.speed, scale: l.scale });
       }
     }
   }
 
+  /** Show or hide the whole starfield (stars keep their own layer brightness). */
+  setAlpha(a: number) {
+    this.bg?.setVisible(a > 0);
+    for (const s of this.stars) s.img.setVisible(a > 0);
+  }
+
+  /** Warp-speed streaks, used when jumping in and out of the boss dimension. */
+  streak(on: boolean) {
+    this.warpTarget = on ? 14 : 1;
+  }
+
   update(dt: number) {
+    this.warp += (this.warpTarget - this.warp) * Math.min(1, dt * 6);
     for (const s of this.stars) {
-      s.img.y += s.speed * dt;
+      s.img.y += s.speed * this.warp * dt;
+      s.img.setScale(s.scale, s.scale * Math.max(1, this.warp * 1.5));
       if (s.img.y > HEIGHT + 4) {
         s.img.y = -4;
         s.img.x = Math.random() * WIDTH;

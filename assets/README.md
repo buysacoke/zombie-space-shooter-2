@@ -17,10 +17,15 @@ PNG (or .webp/.jpg). Any size works, because the game scales it to fit. Square i
 | `powerup-speed.png` | Speed power-up |
 | `powerup-multishot.png` | Multi-shot power-up |
 | `powerup-hammer.png` | Hammer power-up |
+| `powerup-cheeseburger.png` | Cheeseburger power-up (rare: one of everything) |
 | `hammer.png` | The hammer that slams down on zombies (head at the top) |
-| `background.png` | Space background (wide, dark) |
+| `background.png` | Space background (wide, dark). Optional: the starfield is the look we're keeping |
+| `background-boss.png` | Boss dimension backdrop (replaces the rainbow; islands still float over it) |
+| `boss-island.png` | One black floating island for the boss dimension (transparent PNG) |
 
-Prompts for all of these: [`design/chatgpt-prompts.md`](../design/chatgpt-prompts.md)
+All of these are optional. The game draws its own retro-arcade versions, and that's the look we're keeping (2026-12-13). Drop a file in only if it matches that style.
+
+Prompts: [`design/chatgpt-prompts.md`](../design/chatgpt-prompts.md)
 
 ## Sounds → `assets/audio/`
 
@@ -37,6 +42,7 @@ MP3 (or .wav/.ogg/.m4a). Music files loop automatically.
 | `sfx-armor-hit.mp3` | Laser clanks off armor |
 | `sfx-player-die.mp3` | Ship explodes |
 | `sfx-powerup.mp3` | Power-up collected |
+| `sfx-cheeseburger.mp3` | Cheeseburger collected (bigger, happier power-up sound) |
 | `sfx-hammer.mp3` | Hammer smash |
 | `sfx-boss-hit.mp3` | Laser hits the boss (very short) |
 | `sfx-boss-laser.mp3` | Boss fires (thunder zap) |
@@ -44,5 +50,7 @@ MP3 (or .wav/.ogg/.m4a). Music files loop automatically.
 | `sfx-barf.mp3` | Boss barfs out zombies |
 | `sfx-boss-die.mp3` | Boss explodes |
 | `sfx-level-complete.mp3` | Level complete fanfare |
+| `sfx-warp-in.mp3` | Warp into the boss dimension (whoosh rising) |
+| `sfx-warp-out.mp3` | Warp back to normal space (whoosh falling) |
 
 Prompts: [`design/sound-prompts.md`](../design/sound-prompts.md)

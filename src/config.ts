@@ -5,6 +5,9 @@
 export const WIDTH = 1280;
 export const HEIGHT = 800;
 
+/** Tuning panel + cheats exist only in the local dev build. The online build always plays with DEFAULTS. */
+export const TUNABLE = import.meta.env.DEV;
+
 export const DEFAULTS = {
   // Ship
   shipSpeed: 415,
@@ -19,11 +22,11 @@ export const DEFAULTS = {
   maxLives: 4,
 
   // Ammo
-  startAmmo: 50,
-  ammoPerWave: 15,
-  rechargeAmount: 10,
-  rechargeSeconds: 5,
-  rechargeBelow: 1,        // recharge kicks in when ammo < this (1 = only when empty)
+  startAmmo: 80,
+  ammoPerWave: 30,
+  rechargeAmount: 20,
+  rechargeSeconds: 1.5,
+  rechargeBelow: 5,        // recharge kicks in when ammo < this
 
   // Zombies
   zombieSpeed: 63,
@@ -32,8 +35,9 @@ export const DEFAULTS = {
   zombieSpeedPerBoss: 0.2, // permanent +20% per boss beaten (ZSS1 rule)
   waveBaseCount: 3,
   wavePerWaveCount: 2,
-  spawnSpreadSeconds: 3,   // zombies trickle in over this many seconds
-  zombieRespawn: true,     // ZSS1 rule: dead zombies come back until the whole wave is dead at once
+  spawnSpreadSeconds: 0,   // 0 = whole wave appears at once; >0 = trickle in over this many seconds
+  spawnSafeRadius: 220,    // zombies never appear closer than this to the ship
+  zombieRespawn: false,    // ZSS1 rule (off for now): dead zombies come back until the whole wave is dead at once
   zombieRespawnSeconds: 10,
   armoredHits: 3,
   armoredStartWave: 3,     // first overall wave with armored zombies
@@ -58,6 +62,7 @@ export const DEFAULTS = {
 
   // Power-ups
   dropChance: 0.06,
+  cheeseburgerChance: 0.08, // share of power-up spawns that are a Cheeseburger (one of everything)
   floaterMinSeconds: 20,
   floaterMaxSeconds: 40,
   pickupLifetime: 9,
@@ -79,11 +84,15 @@ export const DEFAULTS = {
 export type Tuning = typeof DEFAULTS;
 
 const STORAGE_KEY = 'zss2.tuning';
+// Bump when DEFAULTS are re-tuned on purpose: older saved tweaks are dropped so everyone gets the new baseline.
+const TUNING_VERSION = 2;
 
 function load(): Tuning {
+  if (!TUNABLE) return { ...DEFAULTS };
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
-    return { ...DEFAULTS, ...saved };
+    if (saved?.v !== TUNING_VERSION) return { ...DEFAULTS };
+    return { ...DEFAULTS, ...saved.changed };
   } catch {
     return { ...DEFAULTS };
   }
@@ -91,9 +100,15 @@ function load(): Tuning {
 
 export const T: Tuning = load();
 
+/** Saves only the values that differ from DEFAULTS, so changing a default in code still takes effect. */
 export function saveTuning() {
+  if (!TUNABLE) return;
+  const changed: Partial<Tuning> = {};
+  for (const k of Object.keys(DEFAULTS) as (keyof Tuning)[]) {
+    if (T[k] !== DEFAULTS[k]) (changed as Record<string, unknown>)[k] = T[k];
+  }
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(T));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: TUNING_VERSION, changed }));
   } catch {
     // storage unavailable — values still apply for this session
   }

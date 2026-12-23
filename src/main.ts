@@ -1,13 +1,12 @@
 import Phaser from 'phaser';
 import { audio } from './audio';
-import { HEIGHT, WIDTH } from './config';
+import { HEIGHT, TUNABLE, WIDTH } from './config';
 import { BootScene } from './scenes/BootScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { GameScene } from './scenes/GameScene';
 import { HighScoresScene } from './scenes/HighScoresScene';
 import { LevelSelectScene } from './scenes/LevelSelectScene';
 import { TitleScene } from './scenes/TitleScene';
-import { toggleTuning } from './tuning';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -29,11 +28,18 @@ window.addEventListener('keydown', unlock);
 
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
-  if (e.key === '`') toggleTuning(game);
   if (e.key === 'm' || e.key === 'M') audio.toggleMute();
 });
 
-game.events.on('toggle-tuning', () => toggleTuning(game));
+// Tuning panel: local dev only (not even bundled into the online build).
+if (TUNABLE) {
+  import('./tuning').then(({ toggleTuning }) => {
+    window.addEventListener('keydown', (e) => {
+      if (!(e.target instanceof HTMLInputElement) && e.key === '`') toggleTuning(game);
+    });
+    game.events.on('toggle-tuning', () => toggleTuning(game));
+  });
+}
 
 // Handy for debugging in the browser console during development.
 if (import.meta.env.DEV) (window as unknown as { game: Phaser.Game }).game = game;

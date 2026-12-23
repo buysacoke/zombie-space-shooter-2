@@ -6,22 +6,12 @@ When an idea gets merged into `GDD.md`, move it to the "Merged" section at the b
 
 ---
 
-## Backgrounds: Space vs. Boss Dimension
-*Added 2026-12-12. Relates to the GDD open question "Backgrounds: a different space scene per level?"*
-
-- **Normal waves (1–5):** take place in regular **space**.
-- **Boss waves (wave 6):** the player gets pulled into **another dimension**.
-  - **Look:** the whole background is **rainbow space**, with **black islands floating** over it.
-  - The rainbow backdrop and the black islands should contrast strongly, so the boss dimension looks nothing like normal space.
-
-**Open threads (not decided yet):**
-- How does the switch happen? A portal, a screen tear, or a warp flash when the boss shows up?
-- Does the rainbow move (shifting colors, swirling), or is it static?
-- Are the black islands only scenery, or do they do something in gameplay (cover, blocking shots, zombies spawning from them)?
-- Is it the same dimension for every boss, or a variation per boss (e.g. Big Goo's dimension has a different rainbow tint)?
-- Does the player come back to normal space after the boss dies (a short "return" moment before the next level)?
+*(No unmerged ideas right now.)*
 
 ---
 
 ## Merged into GDD
-*(none yet)*
+- **Backgrounds: Space vs. Boss Dimension** → GDD §10 Art Direction (built in v0.2; open threads answered as drafts, and the rest moved to Open Questions).
+- **Longer Player Names** → GDD §9 Leaderboard (max 24 characters; long names shrink, then "…").
+- **Zombies Spawn All at Once** → GDD §1 Core Loop (all at once + 220px safe zone around the ship).
+- **No Timed Zombie Respawns** → GDD §1 Core Loop (off by default, still a toggle).

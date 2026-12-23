@@ -1,6 +1,6 @@
 # Zombie Space Shooter 2 — Game Design Document
 
-Status: **Prototype v0.1 playable** (Levels 1–2+, The Original boss, placeholder art). Last updated 2026-12-12.
+Status: **Prototype v0.2 playable** (Levels 1–2+, The Original boss, retro arcade art drawn in code, boss dimension). Last updated 2026-12-22.
 
 Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). It's a fresh take: we keep what worked (the boss) and redo what didn't (zombie looks, spawning, depth).
 
@@ -10,6 +10,9 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 
 - Top-down shooter. Fly your ship and shoot lasers at zombies.
 - Zombies come in **only from the top or bottom** of the screen, never from the sides.
+- **A wave's zombies all arrive at once**, and never right on top of the ship (safe zone, `spawnSafeRadius`, 220px).
+- **Killed zombies stay dead.** The ZSS1 respawn rule is switched off (`zombieRespawn: false`) but kept in the code for possible harder modes later.
+- **Boss waves happen in another dimension** (see §10).
 - **Level = 5 waves + 1 boss wave (wave 6).** Beating a boss = one level complete. You must also kill **all of its barf zombies** to clear the level.
 - **After every boss you choose a power-up** (Speed, Multi-shot or Hammer in the prototype).
 
@@ -27,9 +30,9 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 
 ## 4. Ammo
 
-- Start with **50 shots**. Resets every new game.
-- **+15 ammo** at the start of each wave.
-- **Recharge:** when you're out or low, you get **+10 ammo every 5 seconds**. *(Open: only at 0, below 10, or always?)*
+- Start with **80 shots**. Resets every new game.
+- **+30 ammo** at the start of each wave.
+- **Recharge:** when ammo drops **below 5**, you get **+20 ammo every 1.5 seconds**. (Tuned by playtesting, 2026-12-12.)
 
 ## 5. Power-ups
 
@@ -39,6 +42,7 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 | Extra Life | +1 life | |
 | Multi-shot | Fires several lasers at once | |
 | **Hammer** | Smashes **10 random zombies** on screen (all of them if fewer than 10). **A boss counts as one target** and gets smashed too | One-time use, stored; press H / tap the hammer button |
+| **Cheeseburger** | **One of every power-up at once** (+1 Speed, +1 Multi-shot, +1 Hammer). Parts already maxed give +100 points each | **Rare** pickup: about 8% of power-up spawns (`cheeseburgerChance`). Not offered on the after-boss choice screen *(draft)* |
 | **Nuke** | Kills everything on screen in one shot, **bosses included** | Max **one per 5 boss waves** |
 
 - **Sources:** dropped by killed zombies, floating across the screen, sometimes **barfed out by a boss**, and **your pick after each boss**.
@@ -100,21 +104,31 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 ## 9. Leaderboard
 
 - **Global and persistent:** scores from everyone who plays on the website, saved over time, with the top score shown.
+- **Names up to 24 characters** (ZSS1 allowed 16). Long names shrink to fit on the list, then get cut off with "…".
+- **The online version is not tunable.** The tuning panel and cheats exist only in the local dev build (`npm run dev`), so online scores are all played with the same settings.
 - Likely backend: Supabase (it was already planned for ZSS1). *(Details in round 4.)*
 
 ## 10. Art Direction
 
-- **2D sprites rendered from 3D models.** Characters are designed in Blender and/or as ChatGPT concepts, then rendered to detailed 2D sprites. Looks great and stays fast on iPad.
+- **Decided 2026-12-13, confirmed 2026-12-22 after playing v0.2: retro arcade style, drawn in code.** After trying ChatGPT renders, we prefer the prototype's own look: flat colors, bold shapes, chunky outlines. Realistic/detailed renders broke the arcade feel. ChatGPT is still an option for specific pieces (e.g. backgrounds) if they match this style. (Replaces the earlier "2D sprites rendered from 3D models" plan.)
+- **Normal waves:** the current scrolling starfield in regular space. Keep it.
+- **Boss waves: the Boss Dimension.** The player is pulled out of space into **rainbow space** with **black islands floating** through it. Built in v0.2:
+  - **Switch:** warp jump. Stars streak, the camera pushes in, white flash, then the rainbow. *(draft)*
+  - **Rainbow:** slowly moving diagonal rainbow bands with a second layer swirling the other way, darkened a little so zombies and lasers stay readable. *(draft)*
+  - **Islands:** black floating-rock silhouettes with a faint rim glow, drifting slowly. **Scenery only** for now; they don't block shots or spawn zombies. *(draft)*
+  - **Same dimension for every boss** for now. *(draft; per-boss variations are an open question)*
+  - **Return:** after the boss and all its barf zombies are beaten, a warp flash brings you back to normal space before the power-up choice. *(draft)*
+  - Drop-ins: `background-boss.png` replaces the rainbow, `boss-island.png` replaces the island shapes.
 
 ---
 
 ## 11. Tech & Art Pipeline
 
 - **Engine:** Phaser 4 + TypeScript + Vite, runs in the browser (MacBook + iPad).
-- **Art:** ChatGPT concept → (later) Meshy/Tripo image-to-3D → Blender script renders sprites → `assets/sprites/`. Prototype uses ChatGPT images directly. Prompts: `design/chatgpt-prompts.md`.
+- **Art:** drawn in code (`src/assets.ts`, `src/game/dimension.ts`), in the retro arcade style (§10). The earlier ChatGPT → Meshy/Tripo → Blender plan is dropped.
 - **Sound:** Suno (music), ElevenLabs (effects), or free jsfxr/Pixabay. Prompts: `design/sound-prompts.md`.
 - **Drop-in assets:** any file in `assets/sprites/` or `assets/audio/` with the right name replaces the placeholder (see `assets/README.md`).
-- **Tuning panel** (` key or gear button): every gameplay number is live-adjustable; "Copy settings" exports changes.
+- **Tuning panel** (` key or gear button, **local dev build only**): every gameplay number is live-adjustable; "Copy settings" exports changes. Saved tweaks are only the values that differ from the defaults, and they're dropped whenever the defaults are re-tuned in code.
 
 ## 12. Prototype v0.1 Scope
 
@@ -125,11 +139,16 @@ Out (for now): Big Goo, Mothership, boss phases, robot-suit zombie, nuke, extra-
 
 ### From prototype v0.1
 - [ ] **Hammer vs boss:** the prototype removes 25% of the boss's health per hammer (tunable). Should it instantly kill the boss instead? (The nuke is meant to be the boss one-shot.)
-- [ ] **Ammo burn rate:** holding fire uses ~6–7 shots/second, so 50 ammo lasts ~7 seconds. Slower fire rate, more ammo, or one ammo per tap?
-- [ ] **Respawning zombies (ZSS1 rule):** killed zombies come back after 10s until the whole wave is dead at once. Keep it? It makes limited ammo harder, and hammered zombies come back too.
+- [x] ~~Ammo burn rate~~ Tuned: 80 start, +30 per wave, +20 every 1.5s below 5.
+- [x] ~~Respawning zombies~~ Off (kept in code as a toggle).
+
+### From prototype v0.2
+- [ ] **Boss dimension per boss:** same rainbow for every boss, or a different tint/feel per boss (e.g. Big Goo's dimension is greener)?
+- [ ] **Floating islands in gameplay:** stay scenery, or block shots / give cover / spawn zombies?
+- [ ] **Cheeseburger:** right rarity? Should it ever appear on the after-boss choice screen?
 
 ### Round 2 (gameplay leftovers)
-- [ ] Ammo recharge: only at 0, below 10, or always?
+- [x] ~~Ammo recharge~~ Below 5.
 - [ ] Power-ups: lost on death, kept all game, or timed? Do they stack?
 - [ ] Extra zombie types (fast runner, spitter, splitter, exploder)?
 - [ ] Scoring: points per kill type? Boss bonus? Combo multiplier?
@@ -138,8 +157,8 @@ Out (for now): Big Goo, Mothership, boss phases, robot-suit zombie, nuke, extra-
 
 ### Round 3 (look & sound)
 - [ ] Ship design: one ship, or unlockable ships?
-- [ ] Backgrounds: a different space scene per level?
-- [ ] Blender setup (not currently installed on this Mac)
+- [x] ~~Backgrounds~~ Normal waves: current starfield. Boss waves: the Boss Dimension (§10).
+- [x] ~~Blender setup~~ Not needed: we're keeping the code-drawn retro look.
 - [ ] Music generator tool (Suno / Udio / ElevenLabs) and track list
 - [ ] Sound effects source
 

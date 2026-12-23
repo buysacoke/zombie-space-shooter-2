@@ -15,6 +15,7 @@ export const SOUNDS: Record<string, string> = {
   'sfx-armor-hit': 'Laser hits armor (not killed yet)',
   'sfx-player-die': 'Ship explodes',
   'sfx-powerup': 'Power-up collected',
+  'sfx-cheeseburger': 'Rare Cheeseburger collected (one of every power-up)',
   'sfx-hammer': 'Hammer smash',
   'sfx-boss-hit': 'Laser hits boss',
   'sfx-boss-laser': 'Boss fires its laser',
@@ -22,6 +23,8 @@ export const SOUNDS: Record<string, string> = {
   'sfx-barf': 'Boss barfs out zombies',
   'sfx-boss-die': 'Boss explodes',
   'sfx-level-complete': 'Level complete fanfare',
+  'sfx-warp-in': 'Ship gets pulled into the boss dimension',
+  'sfx-warp-out': 'Ship returns to normal space after the boss',
 };
 
 type MusicName = 'music-menu' | 'music-level' | 'music-boss';
@@ -252,12 +255,23 @@ const SYNTH: Record<string, (s: Synth, rate: number) => void> = {
     s.tone(420, 0.8, 'sawtooth', 0.18, 0, 40);
   },
   'sfx-powerup': (s) => [523, 659, 784, 1047].forEach((f, i) => s.tone(f, 0.12, 'square', 0.1, i * 0.06)),
+  'sfx-cheeseburger': (s) => [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => s.tone(f, 0.14, 'square', 0.1, i * 0.07)),
   'sfx-hammer': (s) => {
     s.noise(0.25, 0.5, 900, 0, 120);
     s.tone(110, 0.3, 'sine', 0.5, 0, 35);
     s.tone(1800, 0.05, 'square', 0.06);
   },
   'sfx-boss-hit': (s) => s.tone(150, 0.05, 'square', 0.08, 0, 90),
+  'sfx-warp-in': (s) => {
+    s.tone(80, 0.9, 'sawtooth', 0.12, 0, 1400);
+    s.tone(120, 0.9, 'square', 0.06, 0.05, 2200);
+    s.noise(0.9, 0.18, 300, 0, 6000);
+  },
+  'sfx-warp-out': (s) => {
+    s.tone(1400, 0.8, 'sawtooth', 0.1, 0, 90);
+    s.noise(0.8, 0.15, 6000, 0, 300);
+    [784, 1047].forEach((f, i) => s.tone(f, 0.15, 'square', 0.06, 0.7 + i * 0.08));
+  },
   'sfx-boss-laser': (s) => {
     s.noise(0.5, 0.35, 600, 0, 80);
     s.tone(70, 0.5, 'sine', 0.4, 0, 30);

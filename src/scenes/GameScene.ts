@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { BOSS_MOUTH_Y, fit } from '../assets';
 import { audio } from '../audio';
-import { HEIGHT, SIZES, T, WIDTH } from '../config';
+import { HEIGHT, SIZES, T, TUNABLE, WIDTH } from '../config';
+import { BossDimension } from '../game/dimension';
 import { TouchControls } from '../game/touch';
 import { unlockLevel } from '../save';
 import { Starfield, button, isTouch, text } from '../ui';
@@ -9,6 +10,8 @@ import { bossName } from './LevelSelectScene';
 
 type Kind = 'speed' | 'multishot' | 'hammer';
 const KINDS: Kind[] = ['speed', 'multishot', 'hammer'];
+/** Pickups also include the rare Cheeseburger: one of every power-up. */
+type PickupKind = Kind | 'cheeseburger';
 type State = 'intro' | 'playing' | 'waveClear' | 'levelComplete' | 'choosing' | 'gameOver';
 
 interface Zombie {
@@ -38,7 +41,7 @@ interface Shot {
 
 interface Pickup {
   img: Phaser.GameObjects.Image;
-  kind: Kind;
+  kind: PickupKind;
   x: number;
   y: number;
   vx: number;
@@ -106,6 +109,7 @@ export class GameScene extends Phaser.Scene {
 
   // Presentation
   private stars!: Starfield;
+  private dimension!: BossDimension;
   private fx!: Record<'goo' | 'spark' | 'fire' | 'purple', Phaser.GameObjects.Particles.ParticleEmitter>;
   private hud!: Record<string, Phaser.GameObjects.Text>;
   private lifeIcons: Phaser.GameObjects.Image[] = [];
@@ -145,6 +149,7 @@ export class GameScene extends Phaser.Scene {
     this.time0 = 0;
 
     this.stars = new Starfield(this, this.textures.exists('background'));
+    this.dimension = new BossDimension(this);
     this.makeFx();
 
     const shipImg = fit(this.add.image(WIDTH / 2, HEIGHT * 0.65, 'ship'), SIZES.shipW, SIZES.shipH).setDepth(20);
@@ -179,6 +184,7 @@ export class GameScene extends Phaser.Scene {
   update(_t: number, delta: number) {
     const dt = Math.min(delta / 1000, 0.05);
     this.stars.update(dt);
+    this.dimension.update(dt);
     if (this.paused) return;
     this.time0 += dt;
 
@@ -234,6 +240,8 @@ export class GameScene extends Phaser.Scene {
     this.stateTimer = 2.2;
     const isBoss = this.wave === 6;
     if (isBoss) {
+      if (!this.dimension.active) audio.play('sfx-warp-in');
+      this.dimension.enter(this.stars);
       audio.playMusic('music-boss');
       audio.setMusicRate(1);
       this.banner('⚠ BOSS WAVE ⚠', bossName(this.level).toUpperCase(), '#ff5544');
@@ -262,19 +270,38 @@ export class GameScene extends Phaser.Scene {
   private updateSpawning(dt: number) {
     if (this.spawnQueue.length === 0) return;
     this.spawnTimer -= dt;
+    const batch: [number, number][] = [];
     while (this.spawnTimer <= 0 && this.spawnQueue.length > 0) {
       const armored = this.spawnQueue.shift()!;
-      const [x, y] = this.edgeSpawn();
+      const [x, y] = this.edgeSpawn(batch);
+      batch.push([x, y]);
       this.addZombie(x, y, armored, false);
       this.spawnTimer += T.spawnSpreadSeconds / Math.max(1, this.spawnQueue.length + 1);
     }
   }
 
-  /** Zombies only enter from the top or bottom edge. */
-  private edgeSpawn(): [number, number] {
+  /**
+   * Zombies only enter from the top or bottom edge, never within spawnSafeRadius of the ship,
+   * and (when a whole wave arrives at once) spread out from each other.
+   */
+  private edgeSpawn(taken: [number, number][] = []): [number, number] {
     const r = SIZES.zombieR;
-    const x = rand(r, WIDTH - r);
-    return Math.random() < 0.5 ? [x, -r - 4] : [x, HEIGHT + r + 4];
+    const s = this.ship;
+    let best: [number, number] = [WIDTH / 2, -r - 4];
+    let bestScore = -Infinity;
+    for (let i = 0; i < 24; i++) {
+      const x = rand(r, WIDTH - r);
+      const y = Math.random() < 0.5 ? -r - 4 : HEIGHT + r + 4;
+      const shipD = s.alive ? Math.hypot(x - s.x, y - s.y) : Infinity;
+      const crowd = taken.reduce((m, [tx, ty]) => Math.min(m, Math.hypot(x - tx, y - ty)), Infinity);
+      // Being inside the safe radius is a hard fail; after that, prefer room from other new zombies.
+      const score = (shipD >= T.spawnSafeRadius ? 1e6 : shipD * 100) + Math.min(crowd, r * 4);
+      if (score > bestScore) {
+        bestScore = score;
+        best = [x, y];
+      }
+    }
+    return best;
   }
 
   private checkWaveDone() {
@@ -298,6 +325,11 @@ export class GameScene extends Phaser.Scene {
     unlockLevel(this.level + 1);
     audio.stopMusic();
     audio.play('sfx-level-complete');
+    // Back to normal space right after the fanfare starts
+    this.time.delayedCall(900, () => {
+      audio.play('sfx-warp-out');
+      this.dimension.exit(this.stars);
+    });
     this.banner(`LEVEL ${this.level} COMPLETE!`, `Level ${this.level + 1} unlocked`, '#8dff5a');
   }
 
@@ -363,8 +395,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Returns false if that power-up was already maxed. */
-  private applyPowerUp(kind: Kind): boolean {
-    audio.play('sfx-powerup');
+  private applyPowerUp(kind: Kind, sound = true): boolean {
+    if (sound) audio.play('sfx-powerup');
     if (kind === 'speed') {
       if (this.speedStacks >= T.maxSpeedStacks) return false;
       this.speedStacks++;
@@ -594,7 +626,7 @@ export class GameScene extends Phaser.Scene {
     if (z.armored) this.fx.spark.explode(10, z.x, z.y);
     audio.play('sfx-zombie-die', {}, 0.03);
     this.score += z.armored ? 30 : 10;
-    if (Math.random() < T.dropChance) this.addPickup(pick(KINDS), z.x, z.y, rand(-30, 30), rand(-30, 30), false);
+    if (Math.random() < T.dropChance) this.addPickup(this.randomPickup(), z.x, z.y, rand(-30, 30), rand(-30, 30), false);
     if (z.barf || !T.zombieRespawn || this.wave === 6) {
       z.img.destroy();
       this.zombies = this.zombies.filter((o) => o !== z);
@@ -724,7 +756,7 @@ export class GameScene extends Phaser.Scene {
       this.addZombie(mx, my, Math.random() < armoredShare, true, Math.cos(a) * v, Math.sin(a) * v);
     }
     if (Math.random() < T.barfPowerUpChance) {
-      this.addPickup(pick(KINDS), mx, my, rand(-120, 120), rand(120, 220), false);
+      this.addPickup(this.randomPickup(), mx, my, rand(-120, 120), rand(120, 220), false);
     }
     this.fx.goo.explode(60, mx, my);
     this.cameras.main.shake(220, 0.008);
@@ -837,9 +869,26 @@ export class GameScene extends Phaser.Scene {
 
   // ── Power-up pickups ────────────────────────────────────────────────────────
 
-  private addPickup(kind: Kind, x: number, y: number, vx: number, vy: number, floater: boolean) {
+  private randomPickup(): PickupKind {
+    return Math.random() < T.cheeseburgerChance ? 'cheeseburger' : pick(KINDS);
+  }
+
+  private addPickup(kind: PickupKind, x: number, y: number, vx: number, vy: number, floater: boolean) {
     const img = fit(this.add.image(x, y, `powerup-${kind}`), SIZES.pickupR * 2).setDepth(5);
     this.pickups.push({ img, kind, x, y, vx, vy, life: T.pickupLifetime, floater, dead: false, t: Math.random() * 6 });
+  }
+
+  /** Rare pickup: +1 of every power-up. Parts that are already maxed are worth +100 each. */
+  private eatCheeseburger(x: number, y: number) {
+    audio.play('sfx-cheeseburger');
+    let bonus = 0;
+    for (const k of KINDS) if (!this.applyPowerUp(k, false)) bonus += 100;
+    this.score += bonus;
+    this.floatText(x, y - 34, 'CHEESEBURGER!', '#ffd84a', 30);
+    this.time.delayedCall(250, () => this.floatText(x, y - 4, bonus ? `ONE OF EVERYTHING  +${bonus}` : 'ONE OF EVERYTHING', '#ffffff', 18));
+    this.fx.spark.explode(40, x, y);
+    this.fx.fire.explode(20, x, y);
+    this.cameras.main.flash(150, 255, 216, 74);
   }
 
   private updateFloaters(dt: number) {
@@ -847,7 +896,7 @@ export class GameScene extends Phaser.Scene {
     if (this.floaterTimer > 0) return;
     this.floaterTimer = rand(T.floaterMinSeconds, T.floaterMaxSeconds);
     const left = Math.random() < 0.5;
-    this.addPickup(pick(KINDS), left ? -30 : WIDTH + 30, rand(140, HEIGHT - 140), left ? 110 : -110, 0, true);
+    this.addPickup(this.randomPickup(), left ? -30 : WIDTH + 30, rand(140, HEIGHT - 140), left ? 110 : -110, 0, true);
   }
 
   private updatePickups(dt: number) {
@@ -870,6 +919,10 @@ export class GameScene extends Phaser.Scene {
       p.img.setAngle(Math.sin(p.t * 2) * 10);
       if (s.alive && !p.dead && Math.hypot(p.x - s.x, p.y - s.y) < SIZES.pickupR + SIZES.shipHitR + 8) {
         p.dead = true;
+        if (p.kind === 'cheeseburger') {
+          this.eatCheeseburger(p.x, p.y);
+          continue;
+        }
         const ok = this.applyPowerUp(p.kind);
         const names: Record<Kind, string> = { speed: '+SPEED', multishot: '+MULTI-SHOT', hammer: '+HAMMER (press H)' };
         if (ok) this.floatText(p.x, p.y - 30, names[p.kind], '#ffd84a');
@@ -936,8 +989,8 @@ export class GameScene extends Phaser.Scene {
         this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.7),
         text(this, WIDTH / 2, 220, 'PAUSED', 72),
         button(this, WIDTH / 2, 360, 'RESUME', () => this.togglePause()),
-        button(this, WIDTH / 2, 440, 'TUNING ⚙', () => this.game.events.emit('toggle-tuning'), 320, 60, 0x44506a),
-        button(this, WIDTH / 2, 520, 'QUIT TO MENU', () => this.scene.start('Title'), 320, 60, 0x8a2a2a),
+        ...(TUNABLE ? [button(this, WIDTH / 2, 440, 'TUNING ⚙', () => this.game.events.emit('toggle-tuning'), 320, 60, 0x44506a)] : []),
+        button(this, WIDTH / 2, TUNABLE ? 520 : 440, 'QUIT TO MENU', () => this.scene.start('Title'), 320, 60, 0x8a2a2a),
       ];
       this.overlay = this.add.container(0, 0, items).setDepth(250);
     } else {
@@ -950,6 +1003,10 @@ export class GameScene extends Phaser.Scene {
 
   private cheat(c: string) {
     if (this.paused) this.togglePause();
+    if (c === 'cheeseburger') {
+      this.addPickup('cheeseburger', Phaser.Math.Clamp(this.ship.x + 120, 40, WIDTH - 40), this.ship.y, 0, 0, false);
+      return;
+    }
     if (c === 'powerups') {
       this.speedStacks = T.maxSpeedStacks;
       this.multiStacks = T.maxMultiStacks;
