@@ -3,7 +3,7 @@
 Zombie Space Shooter 2: sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, read-only reference, by Louis).
 
 ## Status
-**Prototype v0.3.** Playable with code-drawn art and synth sounds. **Art direction (decided): keep the retro arcade look drawn in code**, not realistic renders. Goal right now: polish visuals, sounds and level progression, then put it online with a global leaderboard.
+**Prototype.** Playable with code-drawn art and synth sounds. **Art direction (decided): keep the retro arcade look drawn in code**, not realistic renders. Goal right now: polish visuals, sounds and level progression, then put it online with a global leaderboard.
 
 ## Source of Truth
 - `design/GDD.md`: the game design doc. Update it as decisions are made, and keep its "Open Questions" list current.
@@ -13,6 +13,7 @@ Zombie Space Shooter 2: sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-spa
 ## Run
 - `npm run dev`: serves on http://localhost:5173 and on the LAN (for iPad testing on the same Wi-Fi). The user keeps it running in a Terminal tab; `.claude/launch.json` attaches the preview to that server instead of starting its own.
 - `npm run typecheck` / `npm run build`
+- `npm run deploy`: pushes main and publishes it to https://buysacoke.com/zombie-space-shooter-2/ (GitHub Pages, `gh-pages` branch). Needs a clean working tree. Only publish when the user asks.
 - Add `?timer` to the URL to keep the game loop running in a hidden tab (automated testing). In dev, `window.game` is the Phaser game.
 
 ## Architecture (Phaser 4 + TypeScript + Vite)
@@ -25,6 +26,7 @@ Zombie Space Shooter 2: sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-spa
 - `src/game/touch.ts`: iPad controls. `src/save.ts`: unlocked level + local high scores.
 
 ## Working Rules
+- **Every commit gets a new version** (0.4 → 0.5 → ...), because each score records the version it was earned on. `.githooks/pre-commit` bumps `version` in `package.json` automatically, unless the commit already changes it. In a fresh clone, turn it on with `git config core.hooksPath .githooks`. Never use `--no-verify`.
 - Never modify the ZSS1 repo. Read it only for reference.
 - Design decisions come from the user. Propose ideas, but mark them as drafts until confirmed.
 - Keep it working on both MacBook keyboard and iPad touch.

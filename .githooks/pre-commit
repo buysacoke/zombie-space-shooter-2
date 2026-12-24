@@ -1,0 +1,19 @@
+#!/bin/sh
+# Every commit gets a new game version (0.4 -> 0.5), because scores record the version they were earned on.
+# Skipped when the commit already changes the version by hand, e.g. for 1.0.
+set -e
+ver() { sed -n 's/^  "version": "\(.*\)",$/\1/p' | head -1; }
+old=$(git show HEAD:package.json 2>/dev/null | ver)
+staged=$(git show :package.json | ver)
+[ "$old" = "$staged" ] || exit 0
+new=$(echo "$old" | awk -F. '{ print $1 "." $2 + 1 ".0" }')
+for f in package.json package-lock.json; do
+  [ -f "$f" ] || continue
+  # Only the project's own version: the first one in package.json, the first two in the lockfile
+  awk -v old="\"version\": \"$old\"" -v new="\"version\": \"$new\"" -v max="$([ "$f" = package.json ] && echo 1 || echo 2)" \
+    'n < max && (i = index($0, old)) { $0 = substr($0, 1, i - 1) new substr($0, i + length(old)); n++ } { print }' "$f" > "$f.tmp"
+  cat "$f.tmp" > "$f"
+  rm "$f.tmp"
+  git add "$f"
+done
+echo "Game version: $old -> $new"

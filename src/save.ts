@@ -9,6 +9,7 @@ export interface HighScore {
   score: number;
   level: number;
   date: string;
+  version?: string; // game version it was earned on (missing on scores from before v0.4)
 }
 
 function read<V>(key: string, fallback: V): V {

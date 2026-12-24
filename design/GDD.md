@@ -1,6 +1,6 @@
 # Zombie Space Shooter 2 — Game Design Document
 
-Status: **Prototype v0.3 playable** (Levels 1–2+, The Original boss, retro arcade art drawn in code, boss dimension). Last updated 2026-12-24.
+Status: **Prototype playable** (Levels 1–2+, The Original boss, retro arcade art drawn in code, boss dimension). Last updated 2026-12-24.
 
 Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). It's a fresh take: we keep what worked (the boss) and redo what didn't (zombie looks, spawning, depth).
 
@@ -112,6 +112,7 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 - **Names up to 24 characters** (ZSS1 allowed 16). Long names shrink to fit on the list, then get cut off with "…".
 - **The online version is not tunable.** The tuning panel and cheats exist only in the local dev build (`npm run dev`), so online scores are all played with the same settings.
 - **Backend: Supabase** (`src/leaderboard.ts`, table and rules in `supabase/setup.sql`). The game can only read and add scores. Scores from the local test version are never sent.
+- **Versions:** every score shows the game version it was earned on, and every commit gets a new version (0.4, 0.5, ...). All versions share one board.
 - **Seasons:** each score has a season number. Bump `SEASON` to start a fresh board when the game changes a lot; old scores stay in the database.
 - **No bad-word filter for now** (decided 2026-12-22).
 
@@ -177,5 +178,5 @@ Out (for now): Big Goo, Mothership, boss phases, robot-suit zombie, nuke, extra-
 - [x] ~~Name entry~~ Free text, no filter for now.
 - [ ] Leaderboard: overall only, or per level too?
 - [ ] Platforms: MacBook keyboard + iPad touch (like ZSS1)? Phones?
-- [x] ~~Hosting~~ GitHub Pages at buysacoke.com/zombie-space-shooter-2 (not live yet).
+- [x] ~~Hosting~~ GitHub Pages at buysacoke.com/zombie-space-shooter-2 (`npm run deploy`).
 - [x] ~~Tech~~ Phaser 4.

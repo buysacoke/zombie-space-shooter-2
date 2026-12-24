@@ -1,4 +1,4 @@
-import { TUNABLE } from './config';
+import { TUNABLE, VERSION } from './config';
 import type { HighScore } from './save';
 
 // Global leaderboard, stored in Supabase (table and rules: supabase/setup.sql).
@@ -29,8 +29,8 @@ async function request(query: string, init: RequestInit = {}) {
 
 export async function fetchTopScores(): Promise<GlobalScore[]> {
   const rows = (await request(
-    `select=id,name,score,level,created_at&season=eq.${SEASON}&order=score.desc,id.asc&limit=10`,
-  )) as { id: number; name: string; score: number; level: number; created_at: string }[];
+    `select=id,name,score,level,version,created_at&season=eq.${SEASON}&order=score.desc,id.asc&limit=10`,
+  )) as { id: number; name: string; score: number; level: number; version: string; created_at: string }[];
   return rows.map(({ created_at, ...r }) => ({ ...r, date: new Date(created_at).toLocaleDateString() }));
 }
 
@@ -39,7 +39,7 @@ export async function submitScore({ name, score, level }: HighScore): Promise<nu
   const rows = (await request('select=id', {
     method: 'POST',
     headers: { Prefer: 'return=representation' },
-    body: JSON.stringify({ season: SEASON, name, score, level }),
+    body: JSON.stringify({ season: SEASON, version: VERSION, name, score, level }),
   })) as { id: number }[];
   return rows[0].id;
 }

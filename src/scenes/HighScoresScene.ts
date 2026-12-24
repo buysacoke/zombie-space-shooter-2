@@ -96,7 +96,8 @@ export class HighScoresScene extends Phaser.Scene {
         fitName(text(this, 275, y, s.name, 26, color).setOrigin(0, 0.5), 420),
         text(this, 860, y, `${s.score}`, 26, color).setOrigin(1, 0.5),
         text(this, 900, y, `LV ${s.level}`, 22, '#9fcf9f').setOrigin(0, 0.5),
-        text(this, 1010, y, s.date, 18, '#8899aa').setOrigin(0, 0.5),
+        text(this, 1000, y, s.version ? `v${s.version}` : '', 18, '#7fa8ff').setOrigin(0, 0.5),
+        text(this, 1080, y, s.date, 18, '#8899aa').setOrigin(0, 0.5),
       ];
       this.list.add(row);
       if (i === highlight) this.tweens.add({ targets: row, alpha: 0.35, duration: 350, yoyo: true, repeat: -1 });

@@ -2,6 +2,11 @@
 // Everything in DEFAULTS can be changed from the tuning panel (press ` or tap the gear)
 // and is saved in this browser. "Copy settings" in the panel exports the current values.
 
+import { version } from '../package.json';
+
+/** Shown on the title screen and saved with every score. Bumped on each commit by .githooks/pre-commit. */
+export const VERSION = version.replace(/\.0$/, '');
+
 export const WIDTH = 1280;
 export const HEIGHT = 800;
 

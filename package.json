@@ -1,12 +1,13 @@
 {
   "name": "zombie-space-shooter-2",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "deploy": "sh scripts/deploy.sh",
     "preview": "vite preview --host"
   },
   "dependencies": {

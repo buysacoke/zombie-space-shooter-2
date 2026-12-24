@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { audio } from '../audio';
-import { WIDTH } from '../config';
+import { VERSION, WIDTH } from '../config';
 import { NAME_MAX, addHighScore, isHighScore } from '../save';
 import { Starfield, button, text } from '../ui';
 
@@ -47,7 +47,7 @@ export class GameOverScene extends Phaser.Scene {
       try { localStorage.setItem('zss2.lastName', name); } catch { /* ignore */ }
       input.style.display = 'none';
       input.removeEventListener('keydown', onKey);
-      const entry = { name, score: data.score, level: data.level, date: new Date().toLocaleDateString() };
+      const entry = { name, score: data.score, level: data.level, date: new Date().toLocaleDateString(), version: VERSION };
       this.scene.start('HighScores', { highlight: addHighScore(entry), submit: entry });
     };
     const onKey = (e: KeyboardEvent) => {
