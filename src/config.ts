@@ -32,7 +32,14 @@ export const DEFAULTS = {
   zombieSpeed: 63,
   zombieAggroSpeed: 175,
   zombieAggroDist: 188,
-  zombieSpeedPerBoss: 0.2, // permanent +20% per boss beaten (ZSS1 rule)
+  zombieSpeedPerBoss: 0.1, // permanent +10% per boss beaten...
+  zombieSpeedBonusMax: 0.4, // ...but never more than +40%. Later levels get trickier movement instead of pure speed
+  trickyStartLevel: 2,     // first level where wave zombies can weave or spiral
+  trickyChancePerLevel: 0.25,
+  trickyChanceMax: 0.8,
+  barfTrickyChance: 1,     // share of barfed zombies that weave or spiral (any level)
+  weaveAmount: 1.1,        // how far weaving zombies swing from side to side
+  spiralTightness: 0.55,   // lower = wider, longer spirals around the ship
   waveBaseCount: 3,
   wavePerWaveCount: 2,
   spawnSpreadSeconds: 0,   // 0 = whole wave appears at once; >0 = trickle in over this many seconds
@@ -60,6 +67,15 @@ export const DEFAULTS = {
   barfStingerSemitones: 2, // how much deeper the "bum bum bum" gets each barf
   bossMusicSemitones: 1,   // boss music also drops this much per barf
 
+  // Boss dimension islands
+  islandCount: 5,          // applies from the next boss wave
+  islandsReflect: true,    // islands mirror the player's shots
+  mirrorShotsHurt: true,   // bounced shots can destroy the ship
+  mirrorShotSpeed: 0.6,    // bounced shots fly at this fraction of laser speed
+  alienCooldown: 3,        // seconds before the same island can release another alien
+  alienMax: 4,             // most aliens alive at once (0 = no aliens)
+  alienSpeed: 130,
+
   // Power-ups
   dropChance: 0.06,
   cheeseburgerChance: 0.08, // share of power-up spawns that are a Cheeseburger (one of everything)
@@ -70,7 +86,7 @@ export const DEFAULTS = {
   maxMultiStacks: 2,
   hammerTargets: 10,
   hammerBossDamagePct: 25, // % of boss max HP a hammer smash removes (100 = instant kill)
-  losePowerUpsOnDeath: false,
+  losePowerUpsOnDeath: true, // speed, multi-shot and hammers all reset when you die
 
   // Audio
   musicVolume: 0.5,

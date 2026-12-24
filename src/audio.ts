@@ -23,6 +23,8 @@ export const SOUNDS: Record<string, string> = {
   'sfx-barf': 'Boss barfs out zombies',
   'sfx-boss-die': 'Boss explodes',
   'sfx-level-complete': 'Level complete fanfare',
+  'sfx-mirror': 'Shot bounces off a mirror island',
+  'sfx-alien': 'Alien pops out of an island hole',
   'sfx-warp-in': 'Ship gets pulled into the boss dimension',
   'sfx-warp-out': 'Ship returns to normal space after the boss',
 };
@@ -262,6 +264,8 @@ const SYNTH: Record<string, (s: Synth, rate: number) => void> = {
     s.tone(1800, 0.05, 'square', 0.06);
   },
   'sfx-boss-hit': (s) => s.tone(150, 0.05, 'square', 0.08, 0, 90),
+  'sfx-mirror': (s) => s.tone(2100, 0.12, 'triangle', 0.12, 0, 2900),
+  'sfx-alien': (s) => [380, 620, 500, 880].forEach((f, i) => s.tone(f, 0.07, 'square', 0.08, i * 0.05, f * 1.3)),
   'sfx-warp-in': (s) => {
     s.tone(80, 0.9, 'sawtooth', 0.12, 0, 1400);
     s.tone(120, 0.9, 'square', 0.06, 0.05, 2200);

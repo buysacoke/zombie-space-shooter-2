@@ -11,6 +11,7 @@ PNG (or .webp/.jpg). Any size works, because the game scales it to fit. Square i
 | `ship.png` | Player ship, nose pointing **up** |
 | `zombie.png` | Regular zombie (1 hit) |
 | `zombie-armored.png` | Armored zombie (3 hits) |
+| `alien.png` | Alien that pops out of the mirror islands |
 | `boss.png` | Boss 1: The Original. Keep the **mouth in the lower third**, because barf comes out there |
 | `laser.png` | Player laser bolt, pointing up |
 | `boss-laser.png` | Boss laser blast |
@@ -20,7 +21,7 @@ PNG (or .webp/.jpg). Any size works, because the game scales it to fit. Square i
 | `powerup-cheeseburger.png` | Cheeseburger power-up (rare: one of everything) |
 | `hammer.png` | The hammer that slams down on zombies (head at the top) |
 | `background.png` | Space background (wide, dark). Optional: the starfield is the look we're keeping |
-| `background-boss.png` | Boss dimension backdrop (replaces the rainbow; islands still float over it) |
+| `background-boss.png` | Boss dimension backdrop (replaces every boss backdrop; islands still float over it) |
 | `boss-island.png` | One black floating island for the boss dimension (transparent PNG) |
 
 All of these are optional. The game draws its own retro-arcade versions, and that's the look we're keeping (2026-12-13). Drop a file in only if it matches that style.
@@ -50,6 +51,8 @@ MP3 (or .wav/.ogg/.m4a). Music files loop automatically.
 | `sfx-barf.mp3` | Boss barfs out zombies |
 | `sfx-boss-die.mp3` | Boss explodes |
 | `sfx-level-complete.mp3` | Level complete fanfare |
+| `sfx-mirror.mp3` | Shot bounces off a mirror island (tiny ping) |
+| `sfx-alien.mp3` | Alien pops out of a hole |
 | `sfx-warp-in.mp3` | Warp into the boss dimension (whoosh rising) |
 | `sfx-warp-out.mp3` | Warp back to normal space (whoosh falling) |
 

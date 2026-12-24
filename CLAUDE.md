@@ -3,7 +3,7 @@
 Zombie Space Shooter 2: sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, read-only reference, by Louis).
 
 ## Status
-**Prototype v0.2.** Playable with code-drawn art and synth sounds. **Art direction (decided): keep the retro arcade look drawn in code**, not realistic renders. Goal right now: polish visuals, sounds and level progression, then put it online with a global leaderboard.
+**Prototype v0.3.** Playable with code-drawn art and synth sounds. **Art direction (decided): keep the retro arcade look drawn in code**, not realistic renders. Goal right now: polish visuals, sounds and level progression, then put it online with a global leaderboard.
 
 ## Source of Truth
 - `design/GDD.md`: the game design doc. Update it as decisions are made, and keep its "Open Questions" list current.
@@ -17,10 +17,11 @@ Zombie Space Shooter 2: sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-spa
 
 ## Architecture (Phaser 4 + TypeScript + Vite)
 - `src/config.ts`: every tunable number (`T`). New gameplay numbers go here, not inline. The tuning panel (`src/tuning.ts`, ` key) exists **only in the dev build** (`TUNABLE = import.meta.env.DEV`); production always uses `DEFAULTS`. Saved tweaks store only diffs from DEFAULTS; bump `TUNING_VERSION` when re-tuning defaults so old tweaks are dropped.
-- `src/assets.ts`: drop-in sprites via `import.meta.glob('assets/sprites/*')`. Each has a placeholder drawn with Graphics. Always size sprites with `fit()` so any image dimensions work.
+- `src/assets.ts`: drop-in sprites via `import.meta.glob('assets/sprites/*')`. Each is otherwise drawn with Graphics, with a dark `OUTLINE`; animated ones have a second frame named `<key>-b`. Always size sprites with `fit()` so any image dimensions work.
 - `src/audio.ts`: Web Audio manager. Drop-in files from `assets/audio/`, with synth fallbacks for every sound and the music.
 - `src/scenes/GameScene.ts`: all gameplay (waves, zombies, boss + barf, power-ups incl. the rare Cheeseburger, hammer, HUD). Collisions are hand-rolled circles; no physics engine.
-- `src/game/dimension.ts`: the boss dimension (rainbow + floating islands, warp in/out).
+- `src/game/dimension.ts`: the boss dimensions (one theme per boss type, warp in/out) and the mirror islands' shapes and hit tests. Bouncing shots and aliens are in GameScene.
+- `src/leaderboard.ts`: global scores in Supabase (rules in `supabase/setup.sql`). The dev build reads the board but never sends scores. Bump `SEASON` to start a fresh board.
 - `src/game/touch.ts`: iPad controls. `src/save.ts`: unlocked level + local high scores.
 
 ## Working Rules

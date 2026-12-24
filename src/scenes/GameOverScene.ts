@@ -26,13 +26,14 @@ export class GameOverScene extends Phaser.Scene {
     text(this, WIDTH / 2, 260, `SCORE  ${data.score}`, 40);
     text(this, WIDTH / 2, 310, `Reached level ${data.level}`, 22, '#aabbcc');
 
-    if (!isHighScore(data.score)) {
+    // Any score can go on the world leaderboard, so always ask for a name
+    if (data.score <= 0) {
       button(this, WIDTH / 2, 470, 'PLAY AGAIN', () => this.scene.start('LevelSelect'));
       button(this, WIDTH / 2, 550, 'MENU', () => this.scene.start('Title'), 320, 60, 0x44506a);
       return;
     }
 
-    text(this, WIDTH / 2, 380, '🏆 HIGH SCORE! Enter your name:', 28, '#ffd84a');
+    text(this, WIDTH / 2, 380, isHighScore(data.score) ? '🏆 HIGH SCORE! Enter your name:' : 'Enter your name:', 28, '#ffd84a');
     const input = document.getElementById('name-entry') as HTMLInputElement;
     input.value = localStorage.getItem('zss2.lastName') ?? '';
     input.style.display = 'block';
@@ -46,8 +47,8 @@ export class GameOverScene extends Phaser.Scene {
       try { localStorage.setItem('zss2.lastName', name); } catch { /* ignore */ }
       input.style.display = 'none';
       input.removeEventListener('keydown', onKey);
-      const rank = addHighScore({ name, score: data.score, level: data.level, date: new Date().toLocaleDateString() });
-      this.scene.start('HighScores', { highlight: rank });
+      const entry = { name, score: data.score, level: data.level, date: new Date().toLocaleDateString() };
+      this.scene.start('HighScores', { highlight: addHighScore(entry), submit: entry });
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Enter') save();

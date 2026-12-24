@@ -1,6 +1,6 @@
 # Zombie Space Shooter 2 — Game Design Document
 
-Status: **Prototype v0.2 playable** (Levels 1–2+, The Original boss, retro arcade art drawn in code, boss dimension). Last updated 2026-12-22.
+Status: **Prototype v0.3 playable** (Levels 1–2+, The Original boss, retro arcade art drawn in code, boss dimension). Last updated 2026-12-24.
 
 Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). It's a fresh take: we keep what worked (the boss) and redo what didn't (zombie looks, spawning, depth).
 
@@ -46,7 +46,7 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 | **Nuke** | Kills everything on screen in one shot, **bosses included** | Max **one per 5 boss waves** |
 
 - **Sources:** dropped by killed zombies, floating across the screen, sometimes **barfed out by a boss**, and **your pick after each boss**.
-- **Power-ups carry over** between waves and levels. *(Open: lost on death? stackable?)*
+- **Power-ups carry over** between waves and levels, but **you lose them all when you die** (speed, multi-shot and hammers). Toggle: `losePowerUpsOnDeath`, so we can try both.
 
 ## 6. Zombies
 
@@ -55,6 +55,11 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 | Regular | 1 | Must look much cooler than in ZSS1 |
 | Armored | 3–4 | Wearing armor plates |
 | Robot-suit | 3–4 | Same stats as Armored, different look: a zombie inside a robot suit |
+
+### Movement
+- **Barfed zombies never fly straight:** they curve out of the boss's mouth, then weave or spiral in.
+- **Later levels get smarter zombies, not just faster ones.** Some wave zombies **weave** (swing side to side) or **spiral** (circle inward, switching direction at random). *(Numbers are drafts:* starts at level 2, 25% more per level up to 80%; speed bonus per boss cut from 20% to 10% and capped at +40%.*)*
+- All of it is adjustable in the tuning panel under "Zombie movement".
 
 *(Open: extra types to consider: fast runner, spitter, splitter, exploder.)*
 
@@ -106,19 +111,21 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 - **Global and persistent:** scores from everyone who plays on the website, saved over time, with the top score shown.
 - **Names up to 24 characters** (ZSS1 allowed 16). Long names shrink to fit on the list, then get cut off with "…".
 - **The online version is not tunable.** The tuning panel and cheats exist only in the local dev build (`npm run dev`), so online scores are all played with the same settings.
-- Likely backend: Supabase (it was already planned for ZSS1). *(Details in round 4.)*
+- **Backend: Supabase** (`src/leaderboard.ts`, table and rules in `supabase/setup.sql`). The game can only read and add scores. Scores from the local test version are never sent.
+- **Seasons:** each score has a season number. Bump `SEASON` to start a fresh board when the game changes a lot; old scores stay in the database.
+- **No bad-word filter for now** (decided 2026-12-22).
 
 ## 10. Art Direction
 
 - **Decided 2026-12-13, confirmed 2026-12-22 after playing v0.2: retro arcade style, drawn in code.** After trying ChatGPT renders, we prefer the prototype's own look: flat colors, bold shapes, chunky outlines. Realistic/detailed renders broke the arcade feel. ChatGPT is still an option for specific pieces (e.g. backgrounds) if they match this style. (Replaces the earlier "2D sprites rendered from 3D models" plan.)
 - **Normal waves:** the current scrolling starfield in regular space. Keep it.
 - **Boss waves: the Boss Dimension.** The player is pulled out of space into **rainbow space** with **black islands floating** through it. Built in v0.2:
-  - **Switch:** warp jump. Stars streak, the camera pushes in, white flash, then the rainbow. *(draft)*
-  - **Rainbow:** slowly moving diagonal rainbow bands with a second layer swirling the other way, darkened a little so zombies and lasers stay readable. *(draft)*
-  - **Islands:** black floating-rock silhouettes with a faint rim glow, drifting slowly. **Scenery only** for now; they don't block shots or spawn zombies. *(draft)*
-  - **Same dimension for every boss** for now. *(draft; per-boss variations are an open question)*
+  - **Switch:** warp jump. Stars streak, the camera pushes in, white flash, then the new dimension. *(draft)*
+  - **A different crazy background per boss type** (decided 2026-12-22): **rainbow** for The Original, **slime lava lamp** for Big Goo, **warped hypno-checkerboard** for the Mothership. They repeat every 3 levels, and all are darkened a little so the action stays readable. *(The looks for bosses 2 and 3 are drafts.)*
+  - **Mirror islands** (trying it out): black floating rocks with shiny edges that **reflect your shots like a mirror**. Bounced shots turn pink, fly slower, and can destroy your ship.
+  - **Aliens:** shooting an island makes an alien pop out of the **nearest hole** and come after you. *(Drafts: one hit kills it for 25 points, at most 4 at once, 3s per island, and you don't have to kill them to clear the level.)*
   - **Return:** after the boss and all its barf zombies are beaten, a warp flash brings you back to normal space before the power-up choice. *(draft)*
-  - Drop-ins: `background-boss.png` replaces the rainbow, `boss-island.png` replaces the island shapes.
+  - Drop-ins: `background-boss.png` replaces all the backdrops, `boss-island.png` replaces the island shapes.
 
 ---
 
@@ -138,18 +145,22 @@ Out (for now): Big Goo, Mothership, boss phases, robot-suit zombie, nuke, extra-
 ## Open Questions
 
 ### From prototype v0.1
-- [ ] **Hammer vs boss:** the prototype removes 25% of the boss's health per hammer (tunable). Should it instantly kill the boss instead? (The nuke is meant to be the boss one-shot.)
+- [x] ~~Hammer vs boss~~ Stays at 25% of the boss's health.
 - [x] ~~Ammo burn rate~~ Tuned: 80 start, +30 per wave, +20 every 1.5s below 5.
 - [x] ~~Respawning zombies~~ Off (kept in code as a toggle).
 
 ### From prototype v0.2
-- [ ] **Boss dimension per boss:** same rainbow for every boss, or a different tint/feel per boss (e.g. Big Goo's dimension is greener)?
-- [ ] **Floating islands in gameplay:** stay scenery, or block shots / give cover / spawn zombies?
+- [x] ~~Boss dimension per boss~~ A different background for each boss type (§10).
+- [x] ~~Floating islands in gameplay~~ Mirror islands with aliens, being tested (§10).
 - [ ] **Cheeseburger:** right rarity? Should it ever appear on the after-boss choice screen?
+
+### From prototype v0.3
+- [ ] **Mirror islands:** should bounced shots hurt you? Should the boss's shots bounce too?
+- [ ] **Aliens:** chase you (now), shoot at you, or steal something? Do they have to be beaten to clear the level?
 
 ### Round 2 (gameplay leftovers)
 - [x] ~~Ammo recharge~~ Below 5.
-- [ ] Power-ups: lost on death, kept all game, or timed? Do they stack?
+- [x] ~~Power-ups on death~~ Lost, with a toggle.
 - [ ] Extra zombie types (fast runner, spitter, splitter, exploder)?
 - [ ] Scoring: points per kill type? Boss bonus? Combo multiplier?
 - [ ] Difficulty ramp between levels (zombie count, speed, armored mix)?
@@ -163,8 +174,8 @@ Out (for now): Big Goo, Mothership, boss phases, robot-suit zombie, nuke, extra-
 - [ ] Sound effects source
 
 ### Round 4 (leaderboard & platform)
-- [ ] Name entry: free text with a bad-word filter, or pick-from-list names?
+- [x] ~~Name entry~~ Free text, no filter for now.
 - [ ] Leaderboard: overall only, or per level too?
 - [ ] Platforms: MacBook keyboard + iPad touch (like ZSS1)? Phones?
-- [ ] Hosting: GitHub Pages like ZSS1?
-- [ ] Tech: stay single-file canvas, or move to a framework (Phaser)?
+- [x] ~~Hosting~~ GitHub Pages at buysacoke.com/zombie-space-shooter-2 (not live yet).
+- [x] ~~Tech~~ Phaser 4.

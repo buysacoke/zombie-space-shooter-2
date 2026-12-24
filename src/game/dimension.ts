@@ -1,29 +1,90 @@
 import Phaser from 'phaser';
-import { HEIGHT, WIDTH } from '../config';
+import { HEIGHT, T, WIDTH } from '../config';
 
-// ── The Boss Dimension ────────────────────────────────────────────────────────
-// Boss waves pull the player out of normal space into rainbow space with black
-// islands floating through it (design/IDEAS.md). Everything here is drawn in
-// code. Drop-ins: assets/sprites/background-boss.png replaces the rainbow, and
-// assets/sprites/boss-island.png replaces the island shapes.
+// ── The Boss Dimensions ───────────────────────────────────────────────────────
+// Boss waves pull the player out of normal space into another dimension, with a
+// different crazy background per boss type. Black islands float through it: their
+// edges are mirrors that bounce the player's shots back, and aliens hide in their
+// holes. Everything is drawn in code. Drop-ins: background-boss.png replaces the
+// backdrops, boss-island.png replaces the island art (collisions keep the built-in shapes).
 
-const RAINBOW = 'dimension-rainbow';
+interface Theme {
+  key: string;
+  shade: number;  // how much black goes over the backdrop so the action stays readable
+  scale: number;
+  drift: [number, number];
+  /** Color at u,v (both 0..1). Must tile, i.e. only use whole-number waves. */
+  color: (u: number, v: number) => [number, number, number];
+}
+
+const TAU = Math.PI * 2;
+const wave = (n: number) => Math.sin(n * TAU);
+
+const THEMES: Theme[] = [
+  { // The Original: rainbow space
+    key: 'dimension-rainbow', shade: 0.38, scale: 2.6, drift: [18, -32],
+    color: (u, v) => hsl(u + v + wave(v * 2) * 0.06, 0.85, 0.52),
+  },
+  { // Big Goo: a purple lava lamp full of slime
+    key: 'dimension-slime', shade: 0.42, scale: 2.8, drift: [6, 26],
+    color: (u, v) => {
+      const n = wave(u + wave(v) * 0.18) + wave(v * 2 + wave(u) * 0.2) + wave(u * 2 - v);
+      if (n > 1.15) return [214, 240, 70];
+      if (n > 0.75) return [120, 190, 40];
+      return n > -0.4 ? [120, 30, 130] : [74, 14, 96];
+    },
+  },
+  { // Zombie Mothership: warped hypno-checkerboard
+    key: 'dimension-hypno', shade: 0.45, scale: 2.4, drift: [-44, 14],
+    color: (u, v) => {
+      const a = wave((u + wave(v) * 0.08) * 2), b = wave((v + wave(u) * 0.08) * 2);
+      const edge = Math.min(Math.abs(a), Math.abs(b));
+      if (edge < 0.12) return [255, 240, 120];
+      return a * b > 0 ? [235, 40, 140] : [30, 70, 210];
+    },
+  },
+];
+
 const VIGNETTE = 'dimension-vignette';
-const ISLANDS = ['dimension-island-0', 'dimension-island-1', 'dimension-island-2', 'dimension-island-3'];
+const ISLAND_W = 260;
+const ISLAND_H = 150;
+const ISLAND_KINDS = 4;
+const MAX_ISLANDS = 8;
+const HOLES = [{ x: 74, y: 62 }, { x: 130, y: 84 }, { x: 188, y: 60 }];
 
-interface Island {
+type Pt = { x: number; y: number };
+
+export interface Island {
   img: Phaser.GameObjects.Image;
+  kind: number;
   y: number;
   speed: number;
   phase: number;
   spin: number;
+  cooldown: number; // seconds until another alien can pop out
+  poly: Pt[];       // outline in world space, refreshed every frame
+}
+
+export interface MirrorHit {
+  island: Island;
+  x: number;
+  y: number;
+  nx: number; // outward surface normal
+  ny: number;
+}
+
+interface Stars {
+  setAlpha: (a: number) => void;
+  streak: (on: boolean) => void;
 }
 
 export class BossDimension {
   private scene: Phaser.Scene;
   private layer: Phaser.GameObjects.Container;
-  private rainbow: Phaser.GameObjects.TileSprite | null = null;
-  private shimmer: Phaser.GameObjects.TileSprite | null = null;
+  private back: Phaser.GameObjects.TileSprite | null = null;
+  private swirl: Phaser.GameObjects.TileSprite | null = null;
+  private shade: Phaser.GameObjects.Rectangle;
+  private theme = THEMES[0];
   private islands: Island[] = [];
   private t = 0;
   active = false;
@@ -38,44 +99,43 @@ export class BossDimension {
       bg.setScale(Math.max(WIDTH / bg.width, HEIGHT / bg.height));
       items.push(bg);
     } else {
-      this.rainbow = scene.add.tileSprite(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, RAINBOW).setTileScale(2.6);
+      this.back = scene.add.tileSprite(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, this.theme.key);
       // A second, bigger copy drifting the other way makes the colors swirl.
-      this.shimmer = scene.add.tileSprite(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, RAINBOW)
-        .setTileScale(4.2).setAlpha(0.35).setBlendMode(Phaser.BlendModes.ADD);
-      items.push(this.rainbow, this.shimmer);
+      this.swirl = scene.add.tileSprite(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, this.theme.key)
+        .setAlpha(0.35).setBlendMode(Phaser.BlendModes.ADD);
+      items.push(this.back, this.swirl);
     }
-    // Darken a little so zombies and lasers stay easy to read.
-    items.push(scene.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.38));
+    this.shade = scene.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x000000);
+    items.push(this.shade);
 
-    // Sparkles
     for (let i = 0; i < 40; i++) {
       const s = scene.add.image(Math.random() * WIDTH, Math.random() * HEIGHT, 'star').setAlpha(0.8);
       scene.tweens.add({ targets: s, alpha: 0.1, duration: 400 + Math.random() * 900, yoyo: true, repeat: -1, delay: Math.random() * 1000 });
       items.push(s);
     }
+    items.push(scene.add.image(WIDTH / 2, HEIGHT / 2, VIGNETTE));
 
-    // Black floating islands, back (small, slow) to front (big, faster)
     const custom = scene.textures.exists('boss-island');
-    for (let i = 0; i < 8; i++) {
-      const depth = i / 7;
-      const key = custom ? 'boss-island' : ISLANDS[i % ISLANDS.length];
-      const img = scene.add.image(Math.random() * WIDTH, 0, key);
-      const w = 90 + depth * 170;
-      img.setScale(w / img.width).setFlipX(Math.random() < 0.5);
-      const y = (i / 8) * (HEIGHT + 300) - 150;
-      this.islands.push({ img, y, speed: 10 + depth * 26, phase: Math.random() * Math.PI * 2, spin: (Math.random() - 0.5) * 6 });
+    for (let i = 0; i < MAX_ISLANDS; i++) {
+      const kind = i % ISLAND_KINDS;
+      const img = scene.add.image(0, 0, custom ? 'boss-island' : `dimension-island-${kind}`).setVisible(false);
+      this.islands.push({ img, kind, y: 0, speed: 0, phase: Math.random() * TAU, spin: (Math.random() - 0.5) * 6, cooldown: 0, poly: [] });
       items.push(img);
     }
 
-    items.push(scene.add.image(WIDTH / 2, HEIGHT / 2, VIGNETTE));
-
-    this.layer = scene.add.container(0, 0, items).setDepth(-80).setAlpha(0).setVisible(false);
+    this.layer = scene.add.container(0, 0, items).setDepth(-80).setVisible(false);
   }
 
-  /** Warp from normal space into the dimension. */
-  enter(stars: { setAlpha: (a: number) => void; streak: (on: boolean) => void }) {
+  /** Warp from normal space into the dimension for this boss type (0 = The Original, 1 = Big Goo, 2 = Mothership). */
+  enter(stars: Stars, bossType: number) {
     if (this.active) return;
     this.active = true;
+    this.theme = THEMES[bossType % THEMES.length];
+    this.back?.setTexture(this.theme.key).setTileScale(this.theme.scale);
+    this.swirl?.setTexture(this.theme.key).setTileScale(this.theme.scale * 1.6);
+    this.shade.setAlpha(this.theme.shade);
+    this.placeIslands();
+
     const cam = this.scene.cameras.main;
     stars.streak(true);
     cam.zoomTo(1.06, 450, 'Sine.easeIn');
@@ -84,66 +144,144 @@ export class BossDimension {
       cam.zoomTo(1, 350, 'Back.easeOut');
       stars.streak(false);
       stars.setAlpha(0);
-      this.layer.setVisible(true).setAlpha(1);
+      this.layer.setVisible(true);
     });
   }
 
   /** Warp back to normal space (after the boss and its barf zombies are beaten). */
-  exit(stars: { setAlpha: (a: number) => void; streak: (on: boolean) => void }) {
+  exit(stars: Stars) {
     if (!this.active) return;
     this.active = false;
-    const cam = this.scene.cameras.main;
-    cam.flash(500, 255, 255, 255);
-    this.layer.setAlpha(0).setVisible(false);
+    this.scene.cameras.main.flash(500, 255, 255, 255);
+    this.layer.setVisible(false);
     stars.setAlpha(1);
     stars.streak(true);
     this.scene.time.delayedCall(500, () => stars.streak(false));
   }
 
+  private placeIslands() {
+    const n = Math.min(MAX_ISLANDS, Math.round(T.islandCount));
+    const x0 = Math.random();
+    this.islands.forEach((isl, i) => {
+      const depth = n > 1 ? i / (n - 1) : 1;
+      isl.img.setVisible(i < n);
+      isl.img.setDisplaySize(130 + depth * 130, (130 + depth * 130) * (ISLAND_H / ISLAND_W));
+      isl.img.x = 90 + ((x0 + i * 0.618) % 1) * (WIDTH - 180); // golden ratio keeps them spread out
+      isl.y = ((i + 0.5) / Math.max(1, n)) * HEIGHT;
+      isl.speed = 10 + depth * 18;
+      isl.cooldown = 0;
+      isl.poly = [];
+    });
+  }
+
   update(dt: number) {
     if (!this.layer.visible) return;
     this.t += dt;
-    if (this.rainbow) {
-      this.rainbow.tilePositionX += 18 * dt;
-      this.rainbow.tilePositionY -= 32 * dt;
+    const [dx, dy] = this.theme.drift;
+    if (this.back) {
+      this.back.tilePositionX += dx * dt;
+      this.back.tilePositionY += dy * dt;
     }
-    if (this.shimmer) {
-      this.shimmer.tilePositionX -= 26 * dt;
-      this.shimmer.tilePositionY += 12 * dt;
+    if (this.swirl) {
+      this.swirl.tilePositionX -= dx * 1.3 * dt;
+      this.swirl.tilePositionY -= dy * 0.5 * dt;
     }
     for (const isl of this.islands) {
+      if (!isl.img.visible) continue;
+      isl.cooldown -= dt;
       isl.y += isl.speed * dt;
       const h = isl.img.displayHeight;
       if (isl.y > HEIGHT + h) {
         isl.y = -h;
-        isl.img.x = Math.random() * WIDTH;
+        isl.img.x = 90 + Math.random() * (WIDTH - 180);
       }
       isl.img.y = isl.y + Math.sin(this.t * 0.8 + isl.phase) * 6;
       isl.img.angle = Math.sin(this.t * 0.5 + isl.phase) * isl.spin;
+      isl.poly = SHAPES[isl.kind].map((p) => toWorld(isl, p));
+    }
+  }
+
+  /** First mirror edge hit by a shot moving from (x0,y0) to (x1,y1). Shots already inside an island fly out freely. */
+  hitTest(x0: number, y0: number, x1: number, y1: number): MirrorHit | null {
+    if (!this.active || !this.layer.visible) return null;
+    const vx = x1 - x0, vy = y1 - y0;
+    // Look a few pixels back too: an island can drift over a shot between frames
+    const back = -4 / (Math.hypot(vx, vy) || 1);
+    let best: MirrorHit | null = null;
+    let bestT = Infinity;
+    for (const island of this.islands) {
+      const p = island.poly;
+      if (!island.img.visible || p.length === 0) continue;
+      if (Math.hypot(island.img.x - x1, island.img.y - y1) > island.img.displayWidth * 0.7) continue;
+      for (let i = 0; i < p.length; i++) {
+        const a = p[i], b = p[(i + 1) % p.length];
+        const ex = b.x - a.x, ey = b.y - a.y;
+        const len = Math.hypot(ex, ey) || 1;
+        const nx = ey / len, ny = -ex / len; // outlines run clockwise on screen
+        const facing = vx * nx + vy * ny;
+        if (facing >= 0) continue;
+        const t = ((a.x - x0) * nx + (a.y - y0) * ny) / facing;
+        if (t < back || t > 1 || t >= bestT) continue;
+        const x = x0 + vx * t, y = y0 + vy * t;
+        const along = ((x - a.x) * ex + (y - a.y) * ey) / (len * len);
+        if (along < 0 || along > 1) continue;
+        bestT = t;
+        best = { island, x, y, nx, ny };
+      }
+    }
+    return best;
+  }
+
+  /** The hole nearest to where the island was shot, in world space. */
+  nearestHole(island: Island, x: number, y: number): Pt {
+    const holes = HOLES.map((h) => toWorld(island, h));
+    return holes.reduce((m, h) => (Math.hypot(h.x - x, h.y - y) < Math.hypot(m.x - x, m.y - y) ? h : m));
+  }
+
+  drawOutlines(g: Phaser.GameObjects.Graphics) {
+    if (!this.active || !this.layer.visible) return;
+    for (const isl of this.islands) {
+      if (isl.img.visible && isl.poly.length) g.strokePoints(isl.poly.map((p) => new Phaser.Math.Vector2(p.x, p.y)), true);
     }
   }
 }
 
-// ── Textures ──────────────────────────────────────────────────────────────────
+function toWorld(isl: Island, p: Pt): Pt {
+  const s = isl.img.displayWidth / ISLAND_W;
+  const lx = (p.x - ISLAND_W / 2) * s, ly = (p.y - ISLAND_H / 2) * s;
+  const c = Math.cos(isl.img.rotation), n = Math.sin(isl.img.rotation);
+  return { x: isl.img.x + lx * c - ly * n, y: isl.img.y + lx * n + ly * c };
+}
+
+// ── Island shapes & textures ──────────────────────────────────────────────────
+
+/** Floating rock, clockwise from the top left. The belly is fairly flat, so shots from below come mostly straight back. */
+function islandShape(seed: number): Pt[] {
+  let s = seed * 9301 + 49297;
+  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const pts: Pt[] = [];
+  for (let k = 0; k <= 8; k++) {
+    pts.push({ x: 8 + ((ISLAND_W - 16) * k) / 8, y: 30 + (rnd() - 0.5) * 12 - (k > 2 && k < 6 ? 7 : 0) });
+  }
+  for (let k = 1; k < 10; k++) {
+    const x = ISLAND_W - 8 - (k / 10) * (ISLAND_W - 16);
+    const c = (x - ISLAND_W / 2) / (ISLAND_W / 2);
+    pts.push({ x, y: 36 + Math.sqrt(Math.max(0, 1 - c * c)) * 88 + (rnd() - 0.5) * 12 });
+  }
+  return pts;
+}
+
+const SHAPES = Array.from({ length: ISLAND_KINDS }, (_, i) => islandShape(i));
 
 function makeTextures(scene: Phaser.Scene) {
-  if (!scene.textures.exists(RAINBOW)) {
-    // Diagonal rainbow bands that tile seamlessly (period divides 256 in x and y).
+  for (const th of THEMES) {
+    if (scene.textures.exists(th.key)) continue;
     const n = 256;
-    const tex = scene.textures.createCanvas(RAINBOW, n, n)!;
+    const tex = scene.textures.createCanvas(th.key, n, n)!;
     const ctx = tex.getContext();
     const img = ctx.createImageData(n, n);
     for (let y = 0; y < n; y++) {
-      for (let x = 0; x < n; x++) {
-        const wave = Math.sin((y / n) * Math.PI * 4) * 0.06;
-        const h = (((x + y) / n + wave) % 1 + 1) % 1;
-        const [r, g, b] = hsl(h, 0.85, 0.52);
-        const i = (y * n + x) * 4;
-        img.data[i] = r;
-        img.data[i + 1] = g;
-        img.data[i + 2] = b;
-        img.data[i + 3] = 255;
-      }
+      for (let x = 0; x < n; x++) img.data.set([...th.color(x / n, y / n), 255], (y * n + x) * 4);
     }
     ctx.putImageData(img, 0, 0);
     tex.refresh();
@@ -160,48 +298,26 @@ function makeTextures(scene: Phaser.Scene) {
     tex.refresh();
   }
 
-  ISLANDS.forEach((key, i) => {
+  SHAPES.forEach((shape, i) => {
+    const key = `dimension-island-${i}`;
     if (scene.textures.exists(key)) return;
-    const w = 260, h = 170;
     const g = scene.add.graphics();
-    const pts = islandShape(w, h, i);
-    // Rim light picks up the rainbow, then the solid black rock on top.
-    g.fillStyle(0xffffff, 0.5).fillPoints(pts.map((p) => new Phaser.Math.Vector2(p.x, p.y + 3)), true);
-    g.fillStyle(0xff66ff, 0.6).fillPoints(pts.map((p) => new Phaser.Math.Vector2(p.x, p.y - 2)), true);
+    const pts = shape.map((p) => new Phaser.Math.Vector2(p.x, p.y));
     g.fillStyle(0x050208).fillPoints(pts, true);
-    // A few tiny rocks floating under it
-    g.fillStyle(0x050208);
-    for (let k = 0; k < 3; k++) g.fillCircle(w * (0.3 + k * 0.2) + (i * 7) % 11, h - 14 + (k % 2) * 8, 4 + (k % 2) * 2);
-    g.generateTexture(key, w, h);
+    // Mirror edge: a glassy blue-white rim, so it looks like shots will bounce
+    g.lineStyle(7, 0x3f6f9f).strokePoints(pts, true, true);
+    g.lineStyle(3, 0xdff6ff).strokePoints(pts, true, true);
+    // Alien holes
+    for (const h of HOLES) {
+      g.fillStyle(0x8a3fd0).fillEllipse(h.x, h.y, 36, 24);
+      g.fillStyle(0x24073d).fillEllipse(h.x, h.y + 2, 28, 17);
+    }
+    g.generateTexture(key, ISLAND_W, ISLAND_H);
     g.destroy();
   });
 }
 
-/** Floating-rock silhouette: lumpy flat top, jagged underside tapering to a point. */
-function islandShape(w: number, h: number, seed: number): Phaser.Math.Vector2[] {
-  let s = seed * 9301 + 49297;
-  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
-  const pts: Phaser.Math.Vector2[] = [];
-  const top = 34;
-  const steps = 9;
-  for (let k = 0; k <= steps; k++) {
-    const x = 10 + ((w - 20) * k) / steps;
-    pts.push(new Phaser.Math.Vector2(x, top + (rnd() - 0.5) * 16 - (k > 2 && k < 6 ? 8 : 0)));
-  }
-  const tipX = w * (0.4 + rnd() * 0.2);
-  const under = 8;
-  for (let k = 1; k < under; k++) {
-    const f = k / under;
-    // Right half sweeps down to the tip, left half back up.
-    const x = (w - 14) - f * (w - 28);
-    const depthAt = 1 - Math.abs(x - tipX) / (w / 2);
-    const y = top + 14 + depthAt * (h - top - 40) + (rnd() - 0.5) * 22;
-    pts.push(new Phaser.Math.Vector2(x, y));
-  }
-  return pts;
-}
-
 function hsl(h: number, s: number, l: number): [number, number, number] {
-  const c = Phaser.Display.Color.HSLToColor(h, s, l);
+  const c = Phaser.Display.Color.HSLToColor(((h % 1) + 1) % 1, s, l) as Phaser.Display.Color;
   return [c.red, c.green, c.blue];
 }

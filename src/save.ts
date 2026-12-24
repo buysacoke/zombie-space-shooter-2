@@ -1,4 +1,4 @@
-// Progress and high scores, stored in this browser only (global leaderboard comes later).
+// Progress and high scores, stored in this browser only (global ones are in leaderboard.ts).
 
 const UNLOCK_KEY = 'zss2.unlockedLevel';
 const SCORES_KEY = 'zss2.highScores';

@@ -19,10 +19,18 @@ const FOLDERS: Record<string, Partial<Record<keyof Tuning, Range | null>>> = {
   },
   Zombies: {
     zombieSpeed: [10, 300, 1], zombieAggroSpeed: [10, 500, 5], zombieAggroDist: [0, 600, 5],
-    zombieSpeedPerBoss: [0, 1, 0.05], waveBaseCount: [1, 30, 1], wavePerWaveCount: [0, 10, 1],
+    zombieSpeedPerBoss: [0, 1, 0.05], zombieSpeedBonusMax: [0, 3, 0.1], waveBaseCount: [1, 30, 1], wavePerWaveCount: [0, 10, 1],
     spawnSpreadSeconds: [0, 15, 0.5], spawnSafeRadius: [0, 500, 10], zombieRespawn: null, zombieRespawnSeconds: [1, 30, 1],
     armoredHits: [2, 10, 1], armoredStartWave: [1, 30, 1], armoredChancePerWave: [0, 0.3, 0.01],
     armoredChanceMax: [0, 1, 0.05],
+  },
+  'Zombie movement': {
+    trickyStartLevel: [1, 10, 1], trickyChancePerLevel: [0, 1, 0.05], trickyChanceMax: [0, 1, 0.05],
+    barfTrickyChance: [0, 1, 0.05], weaveAmount: [0, 3, 0.1], spiralTightness: [0.1, 2, 0.05],
+  },
+  'Boss islands': {
+    islandCount: [0, 8, 1], islandsReflect: null, mirrorShotsHurt: null, mirrorShotSpeed: [0.2, 1.5, 0.05],
+    alienCooldown: [0, 15, 0.5], alienMax: [0, 20, 1], alienSpeed: [20, 400, 5],
   },
   Boss: {
     bossBaseHp: [10, 500, 5], bossBaseSpeed: [10, 300, 1], bossSpeedPerLevel: [0, 100, 1],

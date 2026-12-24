@@ -9,6 +9,7 @@ export const SPRITES: Record<string, string> = {
   ship: 'Player ship, nose pointing up',
   zombie: 'Regular zombie (1 hit)',
   'zombie-armored': 'Armored zombie (3 hits)',
+  alien: 'Alien that pops out of the mirror islands',
   boss: 'Boss 1: The Original — mouth in the lower part of the image',
   laser: 'Player laser bolt, pointing up',
   'boss-laser': 'Boss laser blast',
@@ -18,7 +19,7 @@ export const SPRITES: Record<string, string> = {
   'powerup-cheeseburger': 'Cheeseburger power-up icon (rare: one of every power-up)',
   hammer: 'Hammer that slams down on zombies',
   background: 'Space background (fills the screen)',
-  'background-boss': 'Boss dimension background (replaces the rainbow; islands still float over it)',
+  'background-boss': 'Boss dimension background (replaces every boss backdrop; islands still float over it)',
   'boss-island': 'One black floating island for the boss dimension (transparent PNG)',
 };
 
@@ -53,6 +54,9 @@ export function fit<O extends Phaser.GameObjects.Image>(img: O, w: number, h = w
   return img;
 }
 
+/** Second animation frame (chomp, blink). Dropped-in sprites have only one frame, so they keep it. */
+export const altFrame = (key: string) => (SPRITE_URLS[key] ? key : `${key}-b`);
+
 // Where the boss's mouth is, as a fraction of its radius below center.
 // Barfed zombies come out here.
 export const BOSS_MOUTH_Y = 0.42;
@@ -62,50 +66,38 @@ export const BOSS_MOUTH_Y = 0.42;
 
 type G = Phaser.GameObjects.Graphics;
 
+/** Every sprite gets the same thick dark outline. */
+const OUTLINE = 0x0a0f1c;
+
 const DRAW: Record<string, [number, number, (g: G) => void]> = {
   ship: [88, 112, (g) => {
     const w = 88, h = 112, c = w / 2;
-    g.fillStyle(0xffaa22, 0.9).fillTriangle(c - 12, h - 18, c + 12, h - 18, c, h);
-    g.fillStyle(0x2f5f96).fillTriangle(c, 34, 0, h - 22, w, h - 22);
-    g.fillStyle(0xff3355).fillRect(2, h - 34, 8, 12).fillRect(w - 10, h - 34, 8, 12);
-    g.fillStyle(0xd6dee8).fillTriangle(c, 0, c - 17, h - 16, c + 17, h - 16);
-    g.fillStyle(0x8b97a6).fillRect(c - 17, h - 22, 34, 6);
+    g.lineStyle(8, OUTLINE).strokeTriangle(c, 36, 6, h - 24, w - 6, h - 24).strokeTriangle(c, 8, c - 17, h - 12, c + 17, h - 12);
+    g.fillStyle(OUTLINE).fillRoundedRect(1, h - 42, 14, 22, 4).fillRoundedRect(w - 15, h - 42, 14, 22, 4);
+    g.fillStyle(0x2f5f96).fillTriangle(c, 36, 6, h - 24, w - 6, h - 24);
+    g.fillStyle(0x4d86c6).fillTriangle(c, 36, 6, h - 24, c, h - 40);
+    g.fillStyle(0xff3355).fillRect(4, h - 39, 8, 16).fillRect(w - 12, h - 39, 8, 16);
+    g.fillStyle(0xd6dee8).fillTriangle(c, 8, c - 17, h - 12, c + 17, h - 12);
+    g.fillStyle(0x8b97a6).fillRect(c - 15, h - 20, 30, 6);
     g.fillStyle(0x33ddff).fillEllipse(c, 46, 14, 28);
     g.fillStyle(0xffffff, 0.7).fillEllipse(c - 2, 40, 4, 10);
   }],
 
-  zombie: [88, 88, (g) => drawZombie(g, false)],
-  'zombie-armored': [88, 88, (g) => drawZombie(g, true)],
-
-  boss: [260, 260, (g) => {
-    const c = 130;
-    g.fillStyle(0x0d260a).fillCircle(c, c, 129);
-    g.fillStyle(0x4f8a2e).fillCircle(c, c, 122);
-    g.fillStyle(0x3e7023).fillCircle(78, 60, 26).fillCircle(190, 170, 20).fillCircle(200, 70, 14);
-    // veins
-    g.lineStyle(3, 0x7a2a4a, 0.8);
-    g.lineBetween(30, 120, 55, 105).lineBetween(55, 105, 60, 80).lineBetween(225, 130, 205, 118);
-    // eyes
-    g.fillStyle(0xf2e86b).fillCircle(86, 102, 27).fillCircle(174, 102, 27);
-    g.fillStyle(0xcc1111).fillCircle(90, 106, 12).fillCircle(170, 106, 12);
-    g.fillStyle(0x000000).fillCircle(90, 106, 5).fillCircle(170, 106, 5);
-    // brows
-    g.fillStyle(0x1f3d10).fillTriangle(50, 62, 120, 84, 116, 68).fillTriangle(210, 62, 140, 84, 144, 68);
-    // mouth
-    g.fillStyle(0x1a0000).fillEllipse(c, 186, 128, 56);
-    g.fillStyle(0x5a0a0a).fillEllipse(c, 196, 80, 22);
-    g.fillStyle(0xf4f0d8);
-    for (let i = 0; i < 7; i++) {
-      const x = 76 + i * 18;
-      g.fillTriangle(x, 162, x + 14, 162, x + 7, 180);
-    }
-    for (let i = 0; i < 5; i++) {
-      const x = 90 + i * 18;
-      g.fillTriangle(x, 212, x + 14, 212, x + 7, 198);
-    }
-    // drool
-    g.fillStyle(0x9cff5a, 0.85).fillRect(176, 200, 6, 30).fillCircle(179, 232, 6);
+  // Engine flame, drawn separately so it can flicker
+  flame: [28, 44, (g) => {
+    g.fillStyle(0xff7a1a, 0.9).fillTriangle(1, 0, 27, 0, 14, 44);
+    g.fillStyle(0xffe27a).fillTriangle(7, 0, 21, 0, 14, 26);
   }],
+
+  zombie: [88, 88, (g) => drawZombie(g, false, false)],
+  'zombie-b': [88, 88, (g) => drawZombie(g, false, true)],
+  'zombie-armored': [88, 88, (g) => drawZombie(g, true, false)],
+  'zombie-armored-b': [88, 88, (g) => drawZombie(g, true, true)],
+  alien: [88, 88, (g) => drawAlien(g, false)],
+  'alien-b': [88, 88, (g) => drawAlien(g, true)],
+
+  boss: [260, 260, (g) => drawBoss(g, false)],
+  'boss-b': [260, 260, (g) => drawBoss(g, true)],
 
   laser: [8, 40, (g) => {
     g.fillStyle(0x66ffcc, 0.35).fillRect(0, 0, 8, 40);
@@ -153,33 +145,83 @@ const DRAW: Record<string, [number, number, (g: G) => void]> = {
 };
 
 function pickupBase(g: G, color: number) {
-  g.fillStyle(color, 0.35).fillCircle(40, 40, 40);
+  g.fillStyle(OUTLINE).fillCircle(40, 40, 40);
   g.fillStyle(0x111122).fillCircle(40, 40, 33);
   g.lineStyle(5, color).strokeCircle(40, 40, 33);
 }
 
 function drawHammer(g: G, cx: number, cy: number, s: number) {
+  g.fillStyle(OUTLINE).fillRect(cx - 7 * s, cy - 8 * s, 14 * s, 43 * s).fillRoundedRect(cx - 27 * s, cy - 29 * s, 54 * s, 28 * s, 6 * s);
   g.fillStyle(0x8b5a2b).fillRect(cx - 4 * s, cy - 8 * s, 8 * s, 40 * s);
   g.fillStyle(0x6b6f78).fillRoundedRect(cx - 24 * s, cy - 26 * s, 48 * s, 22 * s, 4 * s);
   g.fillStyle(0xb8bec8).fillRect(cx - 22 * s, cy - 24 * s, 44 * s, 5 * s);
 }
 
-function drawZombie(g: G, armored: boolean) {
+function drawZombie(g: G, armored: boolean, open: boolean) {
   g.fillStyle(0x0b2a0b).fillCircle(44, 44, 43);
   g.fillStyle(0x5f9e3a).fillCircle(44, 44, 40);
   g.fillStyle(0x4a7f2c).fillCircle(28, 24, 10).fillCircle(62, 62, 8);
   g.fillStyle(0x111111).fillCircle(30, 40, 10).fillCircle(58, 40, 10);
   g.fillStyle(0xff2a2a).fillCircle(31, 41, 4).fillCircle(57, 41, 4);
-  g.fillStyle(0x220000).fillRect(26, 56, 36, 12);
-  g.fillStyle(0xf4f0d8).fillRect(28, 56, 6, 6).fillRect(38, 56, 6, 5).fillRect(48, 56, 6, 6).fillRect(56, 62, 5, 6);
+  g.fillStyle(0x220000).fillRect(26, 56, 36, open ? 20 : 12);
+  g.fillStyle(0xf4f0d8).fillRect(28, 56, 6, 6).fillRect(38, 56, 6, 5).fillRect(48, 56, 6, 6).fillRect(56, open ? 70 : 62, 5, 6);
   g.lineStyle(2, 0x1a1a1a).lineBetween(50, 14, 66, 22).lineBetween(54, 12, 52, 20).lineBetween(60, 15, 58, 23);
   if (armored) {
+    g.fillStyle(OUTLINE).fillRoundedRect(5, 1, 78, 32, 12).fillRoundedRect(0, 45, 19, 34, 7).fillRoundedRect(69, 45, 19, 34, 7);
     g.fillStyle(0x7d8590).fillRoundedRect(8, 4, 72, 26, 10);
     g.fillStyle(0xaab2bd).fillRect(12, 8, 64, 4);
     g.fillStyle(0x3a3f47).fillCircle(16, 22, 3).fillCircle(44, 24, 3).fillCircle(72, 22, 3);
-    g.fillStyle(0x7d8590).fillRoundedRect(0, 48, 16, 28, 5).fillRoundedRect(72, 48, 16, 28, 5);
+    g.fillStyle(0x7d8590).fillRoundedRect(3, 48, 13, 28, 4).fillRoundedRect(72, 48, 13, 28, 4);
     g.fillStyle(0x3a3f47).fillCircle(8, 56, 2.5).fillCircle(80, 56, 2.5);
   }
+}
+
+function drawBoss(g: G, blink: boolean) {
+  const c = 130;
+  g.fillStyle(0x0d260a).fillCircle(c, c, 129);
+  g.fillStyle(0x4f8a2e).fillCircle(c, c, 122);
+  g.fillStyle(0x3e7023).fillCircle(78, 60, 26).fillCircle(190, 170, 20).fillCircle(200, 70, 14);
+  // veins
+  g.lineStyle(3, 0x7a2a4a, 0.8);
+  g.lineBetween(30, 120, 55, 105).lineBetween(55, 105, 60, 80).lineBetween(225, 130, 205, 118);
+  // eyes
+  g.fillStyle(0xf2e86b).fillCircle(86, 102, 27).fillCircle(174, 102, 27);
+  g.fillStyle(0xcc1111).fillCircle(90, 106, 12).fillCircle(170, 106, 12);
+  g.fillStyle(0x000000).fillCircle(90, 106, 5).fillCircle(170, 106, 5);
+  // brows
+  g.fillStyle(0x1f3d10).fillTriangle(50, 62, 120, 84, 116, 68).fillTriangle(210, 62, 140, 84, 144, 68);
+  // mouth
+  g.fillStyle(0x1a0000).fillEllipse(c, 186, 128, 56);
+  g.fillStyle(0x5a0a0a).fillEllipse(c, 196, 80, 22);
+  g.fillStyle(0xf4f0d8);
+  for (let i = 0; i < 7; i++) {
+    const x = 76 + i * 18;
+    g.fillTriangle(x, 162, x + 14, 162, x + 7, 180);
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = 90 + i * 18;
+    g.fillTriangle(x, 212, x + 14, 212, x + 7, 198);
+  }
+  // drool
+  g.fillStyle(0x9cff5a, 0.85).fillRect(176, 200, 6, 30).fillCircle(179, 232, 6);
+  if (blink) {
+    g.fillStyle(0x3e7023).fillCircle(86, 102, 27).fillCircle(174, 102, 27);
+    g.lineStyle(5, 0x1f3d10).lineBetween(62, 108, 110, 108).lineBetween(150, 108, 198, 108);
+  }
+}
+
+function drawAlien(g: G, open: boolean) {
+  g.lineStyle(9, OUTLINE).lineBetween(32, 26, 20, 8).lineBetween(56, 26, 68, 8);
+  g.lineStyle(4, 0xb45cff).lineBetween(32, 26, 20, 8).lineBetween(56, 26, 68, 8);
+  g.fillStyle(OUTLINE).fillCircle(20, 9, 8).fillCircle(68, 9, 8).fillEllipse(44, 52, 78, 68);
+  g.fillStyle(0xffe14a).fillCircle(20, 9, 5).fillCircle(68, 9, 5);
+  g.fillStyle(0xb45cff).fillEllipse(44, 52, 70, 60);
+  g.fillStyle(0x8a3fd0).fillEllipse(24, 66, 16, 10).fillEllipse(66, 58, 10, 12);
+  g.fillStyle(0xffffff).fillCircle(44, 44, 17);
+  g.fillStyle(0x12b5a6).fillCircle(44, 46, 9);
+  g.fillStyle(0x000000).fillCircle(44, 46, 5);
+  g.fillStyle(0x2a0a40).fillEllipse(44, 70, 30, open ? 14 : 6);
+  if (open) g.fillStyle(0xffffff).fillTriangle(34, 65, 42, 65, 38, 71).fillTriangle(46, 65, 54, 65, 50, 71);
 }
 
 /** Create placeholder textures for any sprite that wasn't dropped into assets/sprites. */

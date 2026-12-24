@@ -20,7 +20,7 @@ export class TitleScene extends Phaser.Scene {
 
     text(this, WIDTH / 2, 170, 'ZOMBIE', 84, '#8dff5a');
     text(this, WIDTH / 2, 255, 'SPACE SHOOTER 2', 56, '#ffffff');
-    text(this, WIDTH / 2, 320, 'PROTOTYPE v0.2', 18, '#c8a84b', { fontStyle: 'italic' });
+    text(this, WIDTH / 2, 320, 'PROTOTYPE v0.3', 18, '#c8a84b', { fontStyle: 'italic' });
 
     button(this, WIDTH / 2, 430, 'PLAY', () => this.scene.start('LevelSelect'));
     button(this, WIDTH / 2, 510, 'HIGH SCORES', () => this.scene.start('HighScores', {}));
