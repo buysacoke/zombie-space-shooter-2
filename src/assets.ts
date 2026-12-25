@@ -11,6 +11,9 @@ export const SPRITES: Record<string, string> = {
   'zombie-armored': 'Armored zombie (3 hits)',
   alien: 'Alien that pops out of the mirror islands',
   boss: 'Boss 1: The Original — mouth in the lower part of the image',
+  'boss-goo': 'Boss 2: Big Goo (your own image replaces the spinning eyes too)',
+  'goo-blob': 'Goo that Big Goo throws',
+  'goo-puddle': 'Sticky puddle',
   laser: 'Player laser bolt, pointing up',
   'boss-laser': 'Boss laser blast',
   'powerup-speed': 'Speed power-up icon',
@@ -98,6 +101,35 @@ const DRAW: Record<string, [number, number, (g: G) => void]> = {
 
   boss: [260, 260, (g) => drawBoss(g, false)],
   'boss-b': [260, 260, (g) => drawBoss(g, true)],
+
+  'boss-goo': [260, 260, (g) => drawGoo(g)],
+  // Big Goo's hypnotic eye; the game spins it
+  'goo-eye': [96, 96, (g) => {
+    g.fillStyle(OUTLINE).fillCircle(48, 48, 47);
+    g.fillStyle(0xfdf6ff).fillCircle(48, 48, 41);
+    for (const [turn, color] of [[0, 0x7a1fd0], [Math.PI, 0xff2fa0]]) {
+      const pts = Array.from({ length: 60 }, (_, i) => {
+        const a = turn + (i / 59) * Math.PI * 5, r = 1 + (i / 59) * 37;
+        return new Phaser.Math.Vector2(48 + Math.cos(a) * r, 48 + Math.sin(a) * r);
+      });
+      g.lineStyle(5.5, color).strokePoints(pts);
+    }
+    g.fillStyle(OUTLINE).fillCircle(48, 48, 6);
+  }],
+  'goo-blob': [56, 56, (g) => {
+    g.fillStyle(0x16380c).fillCircle(28, 28, 27);
+    g.fillStyle(0x7ed62f).fillCircle(28, 28, 22);
+    g.fillStyle(0xd8ff8a).fillEllipse(21, 19, 13, 8);
+  }],
+  'goo-puddle': [200, 200, (g) => {
+    const blob = (r: number) => Array.from({ length: 40 }, (_, i) => {
+      const a = (i / 40) * Math.PI * 2, d = r * (1 + 0.09 * Math.sin(a * 5) + 0.05 * Math.sin(a * 3 + 1));
+      return new Phaser.Math.Vector2(100 + Math.cos(a) * d, 100 + Math.sin(a) * d);
+    });
+    g.fillStyle(0x16380c).fillPoints(blob(87), true);
+    g.fillStyle(0x5fae22).fillPoints(blob(80), true);
+    g.fillStyle(0x8fe03a).fillEllipse(80, 78, 62, 34).fillCircle(136, 120, 13).fillCircle(84, 138, 8);
+  }],
 
   laser: [8, 40, (g) => {
     g.fillStyle(0x66ffcc, 0.35).fillRect(0, 0, 8, 40);
@@ -208,6 +240,32 @@ function drawBoss(g: G, blink: boolean) {
     g.fillStyle(0x3e7023).fillCircle(86, 102, 27).fillCircle(174, 102, 27);
     g.lineStyle(5, 0x1f3d10).lineBetween(62, 108, 110, 108).lineBetween(150, 108, 198, 108);
   }
+}
+
+function drawGoo(g: G) {
+  const blob = (r: number) => Array.from({ length: 60 }, (_, i) => {
+    const a = (i / 60) * Math.PI * 2, d = r * (1 + 0.05 * Math.sin(a * 6) + 0.04 * Math.sin(a * 4 + 2));
+    return new Phaser.Math.Vector2(130 + Math.cos(a) * d, 130 + Math.sin(a) * d);
+  });
+  g.fillStyle(0x16380c).fillPoints(blob(118), true);
+  g.fillStyle(0x6cc62a).fillPoints(blob(110), true);
+  g.fillStyle(0x8fe03a, 0.8).fillEllipse(118, 100, 170, 130);
+  // Zombies and bones it has swallowed
+  for (const [x, y, s] of [[44, 160, 17], [214, 150, 15], [130, 40, 15]]) {
+    g.fillStyle(0x3f8a1c).fillCircle(x, y, s);
+    g.fillStyle(0x16380c).fillCircle(x - s * 0.35, y - s * 0.15, s * 0.22).fillCircle(x + s * 0.35, y - s * 0.15, s * 0.22);
+    g.fillRect(x - s * 0.4, y + s * 0.35, s * 0.8, s * 0.2);
+  }
+  for (const [x, y] of [[70, 208], [178, 42], [186, 206]]) {
+    g.fillStyle(0xeef7d0, 0.9).fillRect(x - 12, y - 3, 24, 6);
+    g.fillCircle(x - 12, y - 4, 5).fillCircle(x - 12, y + 4, 5).fillCircle(x + 12, y - 4, 5).fillCircle(x + 12, y + 4, 5);
+  }
+  // Wide drippy grin
+  g.fillStyle(0x16380c).fillEllipse(130, 184, 112, 46);
+  g.fillStyle(0x2c0a34).fillEllipse(130, 186, 98, 34);
+  g.fillStyle(0x8fe03a).fillRect(98, 168, 9, 20).fillCircle(102, 188, 5).fillRect(128, 166, 10, 28).fillCircle(133, 194, 5).fillRect(157, 168, 8, 16).fillCircle(161, 184, 4);
+  // Shine
+  g.fillStyle(0xf2ffd0, 0.9).fillEllipse(78, 54, 34, 15).fillCircle(54, 76, 6);
 }
 
 function drawAlien(g: G, open: boolean) {

@@ -111,13 +111,10 @@ export class HighScoresScene extends Phaser.Scene {
   }
 }
 
-/** Long names shrink to fit (down to 16px), then get cut off with "…". */
+/** Long names shrink to fit (down to 11px), then get cut off with "…". */
 function fitName(t: Phaser.GameObjects.Text, maxW: number) {
-  let size = 26;
-  while (t.width > maxW && size > 16) {
-    size -= 2;
-    t.setFontSize(size);
-  }
+  let size = parseInt(String(t.style.fontSize), 10);
+  while (t.width > maxW && size > 11) t.setFontSize(--size);
   const full = t.text;
   let n = full.length;
   while (t.width > maxW && n > 1) t.setText(full.slice(0, --n) + '…');

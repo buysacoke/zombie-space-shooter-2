@@ -1,3 +1,4 @@
+import '@fontsource/press-start-2p/latin-400.css';
 import Phaser from 'phaser';
 import { audio } from './audio';
 import { HEIGHT, TUNABLE, WIDTH } from './config';
@@ -7,6 +8,12 @@ import { GameScene } from './scenes/GameScene';
 import { HighScoresScene } from './scenes/HighScoresScene';
 import { LevelSelectScene } from './scenes/LevelSelectScene';
 import { TitleScene } from './scenes/TitleScene';
+
+// Canvas text can't switch fonts after it's drawn, so load the arcade font first (but never hang on it).
+await Promise.race([
+  document.fonts.load('16px "Press Start 2P"').catch(() => null),
+  new Promise((r) => setTimeout(r, 3000)),
+]);
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,

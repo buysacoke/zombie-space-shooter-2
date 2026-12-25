@@ -20,13 +20,17 @@ const FOLDERS: Record<string, Partial<Record<keyof Tuning, Range | null>>> = {
   Zombies: {
     zombieSpeed: [10, 300, 1], zombieAggroSpeed: [10, 500, 5], zombieAggroDist: [0, 600, 5],
     zombieSpeedPerBoss: [0, 1, 0.05], zombieSpeedBonusMax: [0, 3, 0.1], waveBaseCount: [1, 30, 1], wavePerWaveCount: [0, 10, 1],
-    spawnSpreadSeconds: [0, 15, 0.5], spawnSafeRadius: [0, 500, 10], zombieRespawn: null, zombieRespawnSeconds: [1, 30, 1],
+    spawnSpreadSeconds: [0, 15, 0.5], spawnSafeRadius: [0, 500, 10], zombieRespawn: null, zombieRespawnSeconds: [1, 30, 1], zombieEnterSpeed: [40, 600, 10],
     armoredHits: [2, 10, 1], armoredStartWave: [1, 30, 1], armoredChancePerWave: [0, 0.3, 0.01],
     armoredChanceMax: [0, 1, 0.05],
   },
   'Zombie movement': {
     trickyStartLevel: [1, 10, 1], trickyChancePerLevel: [0, 1, 0.05], trickyChanceMax: [0, 1, 0.05],
     barfTrickyChance: [0, 1, 0.05], weaveAmount: [0, 3, 0.1], spiralTightness: [0.1, 2, 0.05],
+  },
+  'Big Goo': {
+    gooHpPct: [10, 300, 5], gooSplitHpPct: [5, 200, 5], gooLobSeconds: [0.5, 10, 0.1], gooLobFlight: [0.4, 3, 0.1],
+    gooSplatHurts: null, gooPuddleSeconds: [1, 30, 1], gooPuddleRadius: [30, 160, 2], gooSlow: [0.1, 1, 0.05],
   },
   'Boss islands': {
     islandCount: [0, 8, 1], islandsReflect: null, mirrorShotsHurt: null, mirrorShotSpeed: [0.2, 1.5, 0.05],
@@ -41,7 +45,7 @@ const FOLDERS: Record<string, Partial<Record<keyof Tuning, Range | null>>> = {
   },
   'Power-ups': {
     dropChance: [0, 0.5, 0.01], cheeseburgerChance: [0, 1, 0.01], floaterMinSeconds: [3, 120, 1], floaterMaxSeconds: [3, 120, 1],
-    pickupLifetime: [2, 30, 1], maxSpeedStacks: [1, 6, 1], maxMultiStacks: [1, 4, 1],
+    pickupLifetime: [2, 30, 1], maxSpeedStacks: [1, 12, 1], maxMultiStacks: [1, 8, 1],
     hammerTargets: [1, 50, 1], hammerBossDamagePct: [0, 100, 5], losePowerUpsOnDeath: null,
   },
   Audio: { musicVolume: [0, 1, 0.05], sfxVolume: [0, 1, 0.05] },

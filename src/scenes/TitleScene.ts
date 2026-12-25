@@ -20,14 +20,14 @@ export class TitleScene extends Phaser.Scene {
 
     text(this, WIDTH / 2, 170, 'ZOMBIE', 84, '#8dff5a');
     text(this, WIDTH / 2, 255, 'SPACE SHOOTER 2', 56, '#ffffff');
-    text(this, WIDTH / 2, 320, `PROTOTYPE v${VERSION}`, 18, '#c8a84b', { fontStyle: 'italic' });
+    text(this, WIDTH / 2, 320, `PROTOTYPE v${VERSION}`, 18, '#c8a84b');
 
     button(this, WIDTH / 2, 430, 'PLAY', () => this.scene.start('LevelSelect'));
     button(this, WIDTH / 2, 510, 'HIGH SCORES', () => this.scene.start('HighScores', {}));
     if (TUNABLE) button(this, WIDTH / 2, 590, 'TUNING ⚙', () => this.game.events.emit('toggle-tuning'), 320, 60, 0x44506a);
 
     text(this, WIDTH / 2, HEIGHT - 60,
-      `Arrows/WASD move · Space fire · H hammer · Esc pause · M mute${TUNABLE ? ' · ` tuning' : ''}`, 16, '#8899aa');
+      `Arrows/WASD move · Space fire · H hammer · Esc pause · M mute${TUNABLE ? ' · [`] tuning' : ''}`, 16, '#8899aa');
 
     this.input.keyboard!.once('keydown-ENTER', () => this.scene.start('LevelSelect'));
   }

@@ -1,6 +1,6 @@
 # Zombie Space Shooter 2 — Game Design Document
 
-Status: **Prototype playable** (Levels 1–2+, The Original boss, retro arcade art drawn in code, boss dimension). Last updated 2026-12-24.
+Status: **Prototype playable** (The Original and Big Goo bosses, retro arcade art drawn in code, boss dimensions). Last updated 2026-12-24.
 
 Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). It's a fresh take: we keep what worked (the boss) and redo what didn't (zombie looks, spawning, depth).
 
@@ -10,6 +10,7 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 
 - Top-down shooter. Fly your ship and shoot lasers at zombies.
 - Zombies come in **only from the top or bottom** of the screen, never from the sides.
+- **Zombies can't leave the screen.** They slide in from the edge, then stay fully on screen, same as the ship (decided 2026-12-24: hiding off screen wasn't fair).
 - **A wave's zombies all arrive at once**, and never right on top of the ship (safe zone, `spawnSafeRadius`, 220px).
 - **Killed zombies stay dead.** The ZSS1 respawn rule is switched off (`zombieRespawn: false`) but kept in the code for possible harder modes later.
 - **Boss waves happen in another dimension** (see §10).
@@ -38,9 +39,9 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 
 | Power-up | Effect | Notes |
 |---|---|---|
-| Speed | Ship moves faster | |
+| Speed | Ship moves faster | **6 levels**, +15% each |
 | Extra Life | +1 life | |
-| Multi-shot | Fires several lasers at once | |
+| Multi-shot | Fires several lasers at once | **5 levels**: levels 1–4 each add a wider pair of lasers, **level 5 also fires backward** *(draft)* |
 | **Hammer** | Smashes **10 random zombies** on screen (all of them if fewer than 10). **A boss counts as one target** and gets smashed too | One-time use, stored; press H / tap the hammer button |
 | **Cheeseburger** | **One of every power-up at once** (+1 Speed, +1 Multi-shot, +1 Hammer). Parts already maxed give +100 points each | **Rare** pickup: about 8% of power-up spawns (`cheeseburgerChance`). Not offered on the after-boss choice screen *(draft)* |
 | **Nuke** | Kills everything on screen in one shot, **bosses included** | Max **one per 5 boss waves** |
@@ -89,13 +90,13 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 - **Barf:** a straight stream of zombies from its mouth. This is the "learning" boss.
 - **Phase 2 (50% HP):** angry state (red face), faster lasers, summons more often.
 
-### Boss 2: Big Goo
-- **Look:** a huge wobbly green goo blob with zombie faces and bones floating inside. Silly and gross.
-- **Attack:** lobs goo blobs that splat into **sticky puddles that slow the ship** for a few seconds.
-- **Barf:** a goo geyser that sprays zombies in a wide arc.
+### Boss 2: Big Goo (built)
+- **Look:** a huge wobbly green goo blob with zombie faces and bones floating inside, and **spinning hypno-spiral eyes** that look like they're hypnotizing you. Silly and gross.
+- **Attack:** lobs goo blobs that splat into **sticky puddles that slow the ship** for a few seconds. A ring marks where each blob will land. *(Drafts:* a blob landing right on you destroys the ship (`gooSplatHurts`); puddles only slow you.*)*
+- **Barf:** a goo geyser that sprays zombies in every direction.
 - **Phase 2 (0% HP):** melts and **splits into 2 smaller Goos** with their own health bars. They're faster and barf smaller groups more often. **Stops at 2** (no further splitting). The boss dies for real when both are beaten.
 
-### Boss 3: Zombie Mothership
+### Boss 3: Zombie Mothership (not built yet; The Original stands in on level 3)
 - **Look:** a rusted alien saucer covered in zombie flesh, with a glowing belly hatch and zombie arms hanging out of the windows.
 - **Attack:** a sweeping **tractor beam** that pulls the ship toward it, plus turret shots.
 - **Barf:** the belly hatch drops **pods** that crack open into zombies. **Shoot a pod before it lands** and the zombie never comes out.
@@ -118,12 +119,12 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 
 ## 10. Art Direction
 
-- **Decided 2026-12-13, confirmed 2026-12-22 after playing v0.2: retro arcade style, drawn in code.** After trying ChatGPT renders, we prefer the prototype's own look: flat colors, bold shapes, chunky outlines. Realistic/detailed renders broke the arcade feel. ChatGPT is still an option for specific pieces (e.g. backgrounds) if they match this style. (Replaces the earlier "2D sprites rendered from 3D models" plan.)
+- **Decided 2026-12-13, confirmed 2026-12-22 after playing v0.2: retro arcade style, drawn in code.** After trying ChatGPT renders, we prefer the prototype's own look: flat colors, bold shapes, chunky outlines. Realistic/detailed renders broke the arcade feel. Font: **Press Start 2P**. ChatGPT is still an option for specific pieces (e.g. backgrounds) if they match this style. (Replaces the earlier "2D sprites rendered from 3D models" plan.)
 - **Normal waves:** the current scrolling starfield in regular space. Keep it.
 - **Boss waves: the Boss Dimension.** The player is pulled out of space into **rainbow space** with **black islands floating** through it. Built in v0.2:
   - **Switch:** warp jump. Stars streak, the camera pushes in, white flash, then the new dimension. *(draft)*
-  - **A different crazy background per boss type** (decided 2026-12-22): **rainbow** for The Original, **slime lava lamp** for Big Goo, **warped hypno-checkerboard** for the Mothership. They repeat every 3 levels, and all are darkened a little so the action stays readable. *(The looks for bosses 2 and 3 are drafts.)*
-  - **Mirror islands** (trying it out): black floating rocks with shiny edges that **reflect your shots like a mirror**. Bounced shots turn pink, fly slower, and can destroy your ship.
+  - **A different crazy background per boss type** (decided 2026-12-22): **rainbow** for The Original, **pink and purple lava lamp** for Big Goo (no green, so its puddles stand out), **warped hypno-checkerboard** for the Mothership. They repeat every 3 levels, and all are darkened a little so the action stays readable. *(The looks for bosses 2 and 3 are drafts.)*
+  - **Mirror islands** (tested, boss difficulty confirmed as fun 2026-12-24): black floating rocks with shiny edges that **reflect your shots like a mirror**. Bounced shots turn pink, fly slower, and can destroy your ship.
   - **Aliens:** shooting an island makes an alien pop out of the **nearest hole** and come after you. *(Drafts: one hit kills it for 25 points, at most 4 at once, 3s per island, and you don't have to kill them to clear the level.)*
   - **Return:** after the boss and all its barf zombies are beaten, a warp flash brings you back to normal space before the power-up choice. *(draft)*
   - Drop-ins: `background-boss.png` replaces all the backdrops, `boss-island.png` replaces the island shapes.
@@ -141,7 +142,7 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 ## 12. Prototype v0.1 Scope
 
 In: Levels 1, 2, 3... (all use The Original, getting tougher), regular + armored zombies, barf summon with deepening "bum bum bum", ammo + recharge, lives (max 4), Speed / Multi-shot / Hammer power-ups, power-up choice after each boss, level select with unlocking, local high scores, keyboard + touch.
-Out (for now): Big Goo, Mothership, boss phases, robot-suit zombie, nuke, extra-life power-up, global leaderboard.
+Out (for now): Mothership, boss phases, robot-suit zombie, nuke, extra-life power-up, global leaderboard.
 
 ## Open Questions
 
@@ -156,7 +157,8 @@ Out (for now): Big Goo, Mothership, boss phases, robot-suit zombie, nuke, extra-
 - [ ] **Cheeseburger:** right rarity? Should it ever appear on the after-boss choice screen?
 
 ### From prototype v0.3
-- [ ] **Mirror islands:** should bounced shots hurt you? Should the boss's shots bounce too?
+- [x] ~~Do bounced shots hurt?~~ Yes, keep it.
+- [ ] **Mirror islands:** should the boss's shots bounce too?
 - [ ] **Aliens:** chase you (now), shoot at you, or steal something? Do they have to be beaten to clear the level?
 
 ### Round 2 (gameplay leftovers)

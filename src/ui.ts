@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { HEIGHT, WIDTH } from './config';
 
-export const FONT = 'monospace';
+export const FONT = '"Press Start 2P", monospace';
+/** The arcade font is much wider than a normal one, so sizes are scaled down to take up about the same room. */
+const FONT_SCALE = 0.62;
 
 export function text(
   scene: Phaser.Scene,
@@ -12,14 +14,15 @@ export function text(
   color = '#ffffff',
   style: Phaser.Types.GameObjects.Text.TextStyle = {},
 ) {
+  const px = Math.max(11, Math.round(size * FONT_SCALE));
   return scene.add
     .text(x, y, str, {
       fontFamily: FONT,
-      fontSize: `${size}px`,
+      fontSize: `${px}px`,
       color,
-      fontStyle: 'bold',
+      lineSpacing: Math.round(px * 0.6),
       stroke: '#000000',
-      strokeThickness: Math.max(2, size / 8),
+      strokeThickness: Math.max(3, px / 4),
       ...style,
     })
     .setOrigin(0.5);

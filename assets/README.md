@@ -13,6 +13,9 @@ PNG (or .webp/.jpg). Any size works, because the game scales it to fit. Square i
 | `zombie-armored.png` | Armored zombie (3 hits) |
 | `alien.png` | Alien that pops out of the mirror islands |
 | `boss.png` | Boss 1: The Original. Keep the **mouth in the lower third**, because barf comes out there |
+| `boss-goo.png` | Boss 2: Big Goo. Your image replaces the spinning eyes too |
+| `goo-blob.png` | Goo that Big Goo throws |
+| `goo-puddle.png` | Sticky puddle |
 | `laser.png` | Player laser bolt, pointing up |
 | `boss-laser.png` | Boss laser blast |
 | `powerup-speed.png` | Speed power-up |
@@ -27,6 +30,8 @@ PNG (or .webp/.jpg). Any size works, because the game scales it to fit. Square i
 All of these are optional. The game draws its own retro-arcade versions, and that's the look we're keeping (2026-12-13). Drop a file in only if it matches that style.
 
 Prompts: [`design/chatgpt-prompts.md`](../design/chatgpt-prompts.md)
+
+Font: [Press Start 2P](https://fontsource.org/fonts/press-start-2p) by CodeMan38, SIL Open Font License 1.1.
 
 ## Sounds → `assets/audio/`
 
@@ -53,6 +58,9 @@ MP3 (or .wav/.ogg/.m4a). Music files loop automatically.
 | `sfx-level-complete.mp3` | Level complete fanfare |
 | `sfx-mirror.mp3` | Shot bounces off a mirror island (tiny ping) |
 | `sfx-alien.mp3` | Alien pops out of a hole |
+| `sfx-goo-lob.mp3` | Big Goo throws a blob |
+| `sfx-goo-splat.mp3` | Goo lands (splat) |
+| `sfx-goo-split.mp3` | Big Goo splits in two |
 | `sfx-warp-in.mp3` | Warp into the boss dimension (whoosh rising) |
 | `sfx-warp-out.mp3` | Warp back to normal space (whoosh falling) |
 

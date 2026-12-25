@@ -1,15 +1,9 @@
 import Phaser from 'phaser';
 import { audio } from '../audio';
 import { HEIGHT, WIDTH } from '../config';
+import { bossName } from '../game/bosses';
 import { getUnlockedLevel } from '../save';
 import { Starfield, button, text } from '../ui';
-
-const BOSS_NAMES = ['The Original', 'Big Goo', 'Zombie Mothership'];
-
-export function bossName(level: number) {
-  // Prototype: only The Original exists, so every level uses it for now.
-  return level === 1 ? BOSS_NAMES[0] : `${BOSS_NAMES[0]} ${'+'.repeat(Math.min(level - 1, 5))}`;
-}
 
 export class LevelSelectScene extends Phaser.Scene {
   private stars!: Starfield;
@@ -45,7 +39,7 @@ export class LevelSelectScene extends Phaser.Scene {
         .setStrokeStyle(4, open ? 0x6fdc6f : 0x444455);
       this.tiles.push(tile);
       text(this, x, y - 30, open ? `${lv}` : '🔒', open ? 64 : 48, open ? '#ffffff' : '#666677');
-      text(this, x, y + 45, open ? bossName(lv) : 'Locked', 15, open ? '#c8e8c8' : '#555566', {
+      text(this, x, y + 45, open ? bossName(lv) : 'Locked', 18, open ? '#c8e8c8' : '#555566', {
         wordWrap: { width: size - 16 }, align: 'center',
       });
       if (open) {

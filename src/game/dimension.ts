@@ -25,12 +25,12 @@ const THEMES: Theme[] = [
     key: 'dimension-rainbow', shade: 0.38, scale: 2.6, drift: [18, -32],
     color: (u, v) => hsl(u + v + wave(v * 2) * 0.06, 0.85, 0.52),
   },
-  { // Big Goo: a purple lava lamp full of slime
+  { // Big Goo: a pink and purple lava lamp. No green, so its sticky puddles stand out
     key: 'dimension-slime', shade: 0.42, scale: 2.8, drift: [6, 26],
     color: (u, v) => {
       const n = wave(u + wave(v) * 0.18) + wave(v * 2 + wave(u) * 0.2) + wave(u * 2 - v);
-      if (n > 1.15) return [214, 240, 70];
-      if (n > 0.75) return [120, 190, 40];
+      if (n > 1.15) return [255, 150, 90];
+      if (n > 0.75) return [235, 60, 150];
       return n > -0.4 ? [120, 30, 130] : [74, 14, 96];
     },
   },

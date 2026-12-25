@@ -6,7 +6,23 @@ When an idea gets merged into `GDD.md`, move it to the "Merged" section at the b
 
 ---
 
-*(No unmerged ideas right now.)*
+## Hypno Ring (power-up)
+*Added 2026-12-24. Queued, not built. Relates to GDD §5 Power-ups. The reverse of Big Goo's hypno eyes: this time you do the hypnotizing.*
+
+- Creates an **aura ring around the ship for 5 seconds**.
+- Any zombie that goes inside the ring is **hypnotized and joins your side** for a very short time.
+- A hypnotized zombie **crashes into another zombie and both explode**.
+- **Armored zombies don't explode from one crash.** It only counts as their first hit.
+- **Bosses can't be hypnotized.**
+
+**Open threads (not decided yet):**
+- Does it start right away when picked up, or is it stored and used with a button like the hammer?
+- If a hypnotized zombie can't find a target before time runs out, does it turn back or pop?
+- Can hypnotized zombies crash into a boss and hurt it?
+- When an armored zombie is the hypnotized one, does it survive the crash and keep going?
+- Can hypnotized zombies still hurt you?
+- Does it work on aliens?
+- How do you get it: normal drops, rare, the after-boss choice, part of the Cheeseburger?
 
 ---
 

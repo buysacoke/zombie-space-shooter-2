@@ -25,6 +25,9 @@ export const SOUNDS: Record<string, string> = {
   'sfx-level-complete': 'Level complete fanfare',
   'sfx-mirror': 'Shot bounces off a mirror island',
   'sfx-alien': 'Alien pops out of an island hole',
+  'sfx-goo-lob': 'Big Goo throws a blob',
+  'sfx-goo-splat': 'Goo lands and makes a puddle',
+  'sfx-goo-split': 'Big Goo splits in two',
   'sfx-warp-in': 'Ship gets pulled into the boss dimension',
   'sfx-warp-out': 'Ship returns to normal space after the boss',
 };
@@ -266,6 +269,17 @@ const SYNTH: Record<string, (s: Synth, rate: number) => void> = {
   'sfx-boss-hit': (s) => s.tone(150, 0.05, 'square', 0.08, 0, 90),
   'sfx-mirror': (s) => s.tone(2100, 0.12, 'triangle', 0.12, 0, 2900),
   'sfx-alien': (s) => [380, 620, 500, 880].forEach((f, i) => s.tone(f, 0.07, 'square', 0.08, i * 0.05, f * 1.3)),
+  'sfx-goo-lob': (s) => s.tone(160, 0.25, 'sine', 0.3, 0, 520),
+  'sfx-goo-splat': (s) => {
+    s.noise(0.22, 0.35, 1400, 0, 180);
+    s.tone(240, 0.2, 'sine', 0.25, 0, 60);
+  },
+  'sfx-goo-split': (s) => {
+    s.noise(0.6, 0.4, 900, 0, 100);
+    s.tone(420, 0.35, 'sawtooth', 0.14, 0, 70);
+    s.tone(90, 0.3, 'square', 0.12, 0.3, 340);
+    s.tone(110, 0.3, 'square', 0.12, 0.42, 420);
+  },
   'sfx-warp-in': (s) => {
     s.tone(80, 0.9, 'sawtooth', 0.12, 0, 1400);
     s.tone(120, 0.9, 'square', 0.06, 0.05, 2200);

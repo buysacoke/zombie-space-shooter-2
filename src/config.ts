@@ -19,7 +19,7 @@ export const DEFAULTS = {
   fireRate: 0.15,          // seconds between shots
   laserSpeed: 760,
   shipRespawnImmune: 3,    // seconds of flashing immunity after losing a life
-  speedBoostPerStack: 0.25,
+  speedBoostPerStack: 0.15,
   shipSpeedPerBoss: 0.1,   // permanent +10% per boss beaten (ZSS1 rule)
 
   // Lives
@@ -51,6 +51,7 @@ export const DEFAULTS = {
   spawnSafeRadius: 220,    // zombies never appear closer than this to the ship
   zombieRespawn: false,    // ZSS1 rule (off for now): dead zombies come back until the whole wave is dead at once
   zombieRespawnSeconds: 10,
+  zombieEnterSpeed: 150,   // how fast new zombies slide onto the screen; after that they can't leave it
   armoredHits: 3,
   armoredStartWave: 3,     // first overall wave with armored zombies
   armoredChancePerWave: 0.06,
@@ -72,6 +73,16 @@ export const DEFAULTS = {
   barfStingerSemitones: 2, // how much deeper the "bum bum bum" gets each barf
   bossMusicSemitones: 1,   // boss music also drops this much per barf
 
+  // Boss 2: Big Goo
+  gooHpPct: 80,            // health of the big blob, as % of a normal boss at that level
+  gooSplitHpPct: 40,       // health of each half after it splits
+  gooLobSeconds: 2.4,      // average time between goo throws
+  gooLobFlight: 1.1,       // seconds a throw is in the air (your warning time)
+  gooSplatHurts: true,     // a throw landing right on the ship destroys it
+  gooPuddleSeconds: 7,
+  gooPuddleRadius: 72,
+  gooSlow: 0.45,           // ship speed while stuck in goo
+
   // Boss dimension islands
   islandCount: 5,          // applies from the next boss wave
   islandsReflect: true,    // islands mirror the player's shots
@@ -87,8 +98,8 @@ export const DEFAULTS = {
   floaterMinSeconds: 20,
   floaterMaxSeconds: 40,
   pickupLifetime: 9,
-  maxSpeedStacks: 3,
-  maxMultiStacks: 2,
+  maxSpeedStacks: 6,
+  maxMultiStacks: 5,       // levels 1-4 add a wider pair of lasers each, level 5 also fires backward
   hammerTargets: 10,
   hammerBossDamagePct: 25, // % of boss max HP a hammer smash removes (100 = instant kill)
   losePowerUpsOnDeath: true, // speed, multi-shot and hammers all reset when you die
