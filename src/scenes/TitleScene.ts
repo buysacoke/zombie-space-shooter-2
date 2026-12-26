@@ -27,7 +27,7 @@ export class TitleScene extends Phaser.Scene {
     if (TUNABLE) button(this, WIDTH / 2, 590, 'TUNING ⚙', () => this.game.events.emit('toggle-tuning'), 320, 60, 0x44506a);
 
     text(this, WIDTH / 2, HEIGHT - 60,
-      `Arrows/WASD move · Space fire · H hammer · Esc pause · M mute${TUNABLE ? ' · [`] tuning' : ''}`, 16, '#8899aa');
+      `Arrows/WASD move · Space fire · H hammer · R hypno · Esc pause · M mute${TUNABLE ? ' · [`] tuning' : ''}`, 16, '#8899aa');
 
     this.input.keyboard!.once('keydown-ENTER', () => this.scene.start('LevelSelect'));
   }

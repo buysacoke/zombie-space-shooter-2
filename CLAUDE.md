@@ -20,10 +20,10 @@ Zombie Space Shooter 2: sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-spa
 - `src/config.ts`: every tunable number (`T`). New gameplay numbers go here, not inline. The tuning panel (`src/tuning.ts`, ` key) exists **only in the dev build** (`TUNABLE = import.meta.env.DEV`); production always uses `DEFAULTS`. Saved tweaks store only diffs from DEFAULTS; bump `TUNING_VERSION` when re-tuning defaults so old tweaks are dropped.
 - `src/assets.ts`: drop-in sprites via `import.meta.glob('assets/sprites/*')`. Each is otherwise drawn with Graphics, with a dark `OUTLINE`; animated ones have a second frame named `<key>-b`. Always size sprites with `fit()` so any image dimensions work.
 - `src/audio.ts`: Web Audio manager. Drop-in files from `assets/audio/`, with synth fallbacks for every sound and the music.
-- `src/scenes/GameScene.ts`: all gameplay (waves, zombies, boss + barf, power-ups incl. the rare Cheeseburger, hammer, HUD). Collisions are hand-rolled circles; no physics engine.
+- `src/scenes/GameScene.ts`: all gameplay (waves, zombies, boss + barf, power-ups incl. the rare Cheeseburger, hammer, Hypno Ring, HUD). Collisions are hand-rolled circles; no physics engine.
 - `src/game/bosses.ts`: which boss guards which level, and their names. GameScene supports several bosses at once (`bosses`), used when Big Goo splits.
 - `src/game/dimension.ts`: the boss dimensions (one theme per boss type, warp in/out) and the mirror islands' shapes and hit tests. Bouncing shots and aliens are in GameScene.
-- `src/leaderboard.ts`: global scores in Supabase (rules in `supabase/setup.sql`). The dev build reads the board but never sends scores. Bump `SEASON` to start a fresh board.
+- `src/leaderboard.ts`: global scores in Supabase (rules in `supabase/setup.sql`). The dev build reads the board but never sends scores. Bump `SEASON` to start a fresh board (the lists on each device follow it too). Only runs that start at level 1 are submitted; later starts are practice (`startLevel` in GameScene, bests in `save.ts`).
 - `src/game/touch.ts`: iPad controls. `src/save.ts`: unlocked level + local high scores.
 
 ## Working Rules

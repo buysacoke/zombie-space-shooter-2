@@ -28,6 +28,13 @@ export const SOUNDS: Record<string, string> = {
   'sfx-goo-lob': 'Big Goo throws a blob',
   'sfx-goo-splat': 'Goo lands and makes a puddle',
   'sfx-goo-split': 'Big Goo splits in two',
+  'sfx-squad': 'Warning: a squad is about to arrive from the top or bottom',
+  'sfx-hypno': 'Hypno Ring switches on',
+  'sfx-hypno-crash': 'Hypnotized zombie crashes and explodes',
+  'sfx-beam': 'Mothership tractor beam',
+  'sfx-pod-drop': 'Mothership drops pods',
+  'sfx-pod-hatch': 'Pod lands and a zombie climbs out',
+  'sfx-armor-blow': 'Mothership armor blows off',
   'sfx-warp-in': 'Ship gets pulled into the boss dimension',
   'sfx-warp-out': 'Ship returns to normal space after the boss',
 };
@@ -279,6 +286,28 @@ const SYNTH: Record<string, (s: Synth, rate: number) => void> = {
     s.tone(420, 0.35, 'sawtooth', 0.14, 0, 70);
     s.tone(90, 0.3, 'square', 0.12, 0.3, 340);
     s.tone(110, 0.3, 'square', 0.12, 0.42, 420);
+  },
+  'sfx-squad': (s) => [0, 0.22, 0.44].forEach((t) => s.tone(620, 0.12, 'square', 0.08, t, 480)),
+  'sfx-hypno': (s) => {
+    for (let i = 0; i < 6; i++) s.tone(300 + i * 70, 0.32, 'sine', 0.2, i * 0.13, i % 2 ? 300 : 900);
+  },
+  'sfx-hypno-crash': (s) => {
+    s.noise(0.3, 0.35, 2200, 0, 150);
+    s.tone(900, 0.25, 'square', 0.09, 0, 120);
+  },
+  'sfx-beam': (s) => {
+    for (let i = 0; i < 8; i++) s.tone(220, 0.4, 'sawtooth', 0.05, i * 0.4, 330);
+    s.tone(110, 3.2, 'sine', 0.2, 0, 140);
+  },
+  'sfx-pod-drop': (s) => s.tone(1000, 0.7, 'sine', 0.2, 0, 180),
+  'sfx-pod-hatch': (s) => {
+    s.noise(0.12, 0.35, 3000, 0, 700);
+    s.tone(200, 0.2, 'square', 0.1, 0.05, 90);
+  },
+  'sfx-armor-blow': (s) => {
+    s.noise(0.9, 0.5, 3000, 0, 80);
+    s.tone(1300, 0.2, 'square', 0.08, 0, 700);
+    s.tone(200, 0.9, 'sawtooth', 0.2, 0.1, 1200);
   },
   'sfx-warp-in': (s) => {
     s.tone(80, 0.9, 'sawtooth', 0.12, 0, 1400);

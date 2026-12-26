@@ -14,12 +14,17 @@ export const SPRITES: Record<string, string> = {
   'boss-goo': 'Boss 2: Big Goo (your own image replaces the spinning eyes too)',
   'goo-blob': 'Goo that Big Goo throws',
   'goo-puddle': 'Sticky puddle',
+  'boss-mothership': 'Boss 3: Zombie Mothership, a wide saucer with its belly hatch at the bottom',
+  'boss-mothership-core': 'Zombie Mothership after its armor blows off (glowing core)',
+  pod: 'Pod the Mothership drops; hatches into a zombie',
   laser: 'Player laser bolt, pointing up',
   'boss-laser': 'Boss laser blast',
   'powerup-speed': 'Speed power-up icon',
   'powerup-multishot': 'Multi-shot power-up icon',
   'powerup-hammer': 'Hammer power-up icon',
   'powerup-cheeseburger': 'Cheeseburger power-up icon (rare: one of every power-up)',
+  'powerup-hypno': 'Hypno Ring power-up icon (the rarest)',
+  'hypno-ring': 'Hypno Ring around the ship (the game spins it)',
   hammer: 'Hammer that slams down on zombies',
   background: 'Space background (fills the screen)',
   'background-boss': 'Boss dimension background (replaces every boss backdrop; islands still float over it)',
@@ -107,13 +112,7 @@ const DRAW: Record<string, [number, number, (g: G) => void]> = {
   'goo-eye': [96, 96, (g) => {
     g.fillStyle(OUTLINE).fillCircle(48, 48, 47);
     g.fillStyle(0xfdf6ff).fillCircle(48, 48, 41);
-    for (const [turn, color] of [[0, 0x7a1fd0], [Math.PI, 0xff2fa0]]) {
-      const pts = Array.from({ length: 60 }, (_, i) => {
-        const a = turn + (i / 59) * Math.PI * 5, r = 1 + (i / 59) * 37;
-        return new Phaser.Math.Vector2(48 + Math.cos(a) * r, 48 + Math.sin(a) * r);
-      });
-      g.lineStyle(5.5, color).strokePoints(pts);
-    }
+    spiral(g, 48, 37, 2.5, 5.5);
     g.fillStyle(OUTLINE).fillCircle(48, 48, 6);
   }],
   'goo-blob': [56, 56, (g) => {
@@ -129,6 +128,19 @@ const DRAW: Record<string, [number, number, (g: G) => void]> = {
     g.fillStyle(0x16380c).fillPoints(blob(87), true);
     g.fillStyle(0x5fae22).fillPoints(blob(80), true);
     g.fillStyle(0x8fe03a).fillEllipse(80, 78, 62, 34).fillCircle(136, 120, 13).fillCircle(84, 138, 8);
+  }],
+
+  'boss-mothership': [340, 240, (g) => drawMothership(g, false)],
+  'boss-mothership-core': [340, 240, (g) => drawMothership(g, true)],
+  pod: [64, 76, (g) => {
+    g.fillStyle(OUTLINE).fillEllipse(32, 38, 62, 74);
+    g.fillStyle(0x3f7a2a).fillEllipse(32, 38, 52, 64);
+    g.fillStyle(0x6fb03e).fillEllipse(26, 30, 30, 38);
+    g.lineStyle(3, 0x7a2a4a).lineBetween(12, 50, 24, 58).lineBetween(24, 58, 38, 54).lineBetween(44, 16, 52, 28);
+    // Something is looking out through the crack
+    g.fillStyle(0xffb02e).fillEllipse(32, 38, 38, 15);
+    g.fillStyle(0x1a0a00).fillEllipse(32, 38, 32, 10);
+    g.fillStyle(0xff2a2a).fillCircle(24, 38, 4).fillCircle(40, 38, 4);
   }],
 
   laser: [8, 40, (g) => {
@@ -173,8 +185,32 @@ const DRAW: Record<string, [number, number, (g: G) => void]> = {
     g.fillStyle(0xe0952f).fillRoundedRect(19, 53, 42, 9, 4);
   }],
 
+  'powerup-hypno': [80, 80, (g) => {
+    pickupBase(g, 0xff2fa0);
+    g.fillStyle(0xfdf6ff).fillCircle(40, 40, 26);
+    spiral(g, 40, 24, 2, 4.5);
+  }],
+  // The aura around the ship; the game spins and grows it
+  'hypno-ring': [400, 400, (g) => {
+    g.fillStyle(0x7a1fd0, 0.16).fillCircle(200, 200, 194);
+    spiral(g, 200, 186, 2.5, 9, 0.5);
+    g.lineStyle(12, 0xff2fa0, 0.95).strokeCircle(200, 200, 192);
+    g.lineStyle(4, 0xffffff, 0.9).strokeCircle(200, 200, 192);
+  }],
+
   hammer: [96, 96, (g) => drawHammer(g, 48, 48, 1.2)],
 };
+
+/** The hypno look: two arms, purple and pink, winding out from the center. */
+function spiral(g: G, c: number, maxR: number, turns: number, width: number, alpha = 1) {
+  for (const [start, color] of [[0, 0x7a1fd0], [Math.PI, 0xff2fa0]]) {
+    const pts = Array.from({ length: 90 }, (_, i) => {
+      const a = start + (i / 89) * Math.PI * 2 * turns, r = 1 + (i / 89) * maxR;
+      return new Phaser.Math.Vector2(c + Math.cos(a) * r, c + Math.sin(a) * r);
+    });
+    g.lineStyle(width, color, alpha).strokePoints(pts);
+  }
+}
 
 function pickupBase(g: G, color: number) {
   g.fillStyle(OUTLINE).fillCircle(40, 40, 40);
@@ -266,6 +302,62 @@ function drawGoo(g: G) {
   g.fillStyle(0x8fe03a).fillRect(98, 168, 9, 20).fillCircle(102, 188, 5).fillRect(128, 166, 10, 28).fillCircle(133, 194, 5).fillRect(157, 168, 8, 16).fillCircle(161, 184, 4);
   // Shine
   g.fillStyle(0xf2ffd0, 0.9).fillEllipse(78, 54, 34, 15).fillCircle(54, 76, 6);
+}
+
+function drawMothership(g: G, core: boolean) {
+  const c = 170;
+  // Belly hatch
+  g.fillStyle(OUTLINE).fillEllipse(c, 188, 142, 74);
+  g.fillStyle(0x4a4f58).fillEllipse(c, 188, 128, 62);
+  g.fillStyle(0xb6ff3a).fillEllipse(c, 198, 92, 34);
+  g.fillStyle(0xf4ffd0).fillEllipse(c, 200, 54, 16);
+  // Glass dome with the zombie pilot inside
+  g.fillStyle(OUTLINE).fillEllipse(c, 84, 162, 152);
+  g.fillStyle(0x1c5f78).fillEllipse(c, 84, 148, 138);
+  g.fillStyle(0x0b2a0b).fillCircle(c, 74, 44);
+  g.fillStyle(0x5f9e3a).fillCircle(c, 74, 40);
+  g.fillStyle(0x4a7f2c).fillCircle(c - 18, 50, 9);
+  g.fillStyle(0x111111).fillCircle(c - 15, 68, 11).fillCircle(c + 15, 68, 11);
+  g.fillStyle(0xff2a2a).fillCircle(c - 14, 70, 5).fillCircle(c + 14, 70, 5);
+  g.fillStyle(0x220000).fillRect(c - 20, 86, 40, 11);
+  g.fillStyle(0xf4f0d8).fillRect(c - 16, 86, 7, 6).fillRect(c - 2, 86, 7, 5).fillRect(c + 11, 86, 6, 6);
+  g.fillStyle(0xcff6ff, 0.55).fillEllipse(c - 44, 48, 18, 40);
+  // Saucer: rusty metal, patched with zombie flesh
+  g.fillStyle(OUTLINE).fillEllipse(c, 142, 338, 112);
+  g.fillStyle(0x7a3f22).fillEllipse(c, 142, 324, 98);
+  g.fillStyle(0xa85f34).fillEllipse(c, 132, 306, 70);
+  g.fillStyle(0x5f9e3a).fillEllipse(62, 128, 62, 30).fillEllipse(270, 160, 70, 28).fillEllipse(236, 112, 44, 16);
+  g.fillStyle(0x4a7f2c).fillEllipse(54, 132, 24, 12).fillEllipse(282, 162, 26, 11);
+  g.lineStyle(3, 0x7a2a4a).lineBetween(82, 122, 100, 130).lineBetween(100, 130, 112, 124).lineBetween(240, 164, 226, 172);
+  // Turrets on the rim
+  for (const x of [28, 312]) {
+    g.fillStyle(OUTLINE).fillCircle(x, 150, 24).fillRect(x - 10, 160, 20, 32);
+    g.fillStyle(0x8b929e).fillCircle(x, 150, 18).fillRect(x - 5, 164, 10, 23);
+    g.fillStyle(0xff7a1a).fillCircle(x, 150, 7);
+  }
+  // Windows with arms hanging out
+  for (const [x, y] of [[86, 158], [254, 134]]) {
+    g.fillStyle(OUTLINE).fillCircle(x, y, 17);
+    g.fillStyle(0xffd84a).fillCircle(x, y, 12);
+    g.lineStyle(15, OUTLINE).lineBetween(x, y + 2, x + 5, y + 42);
+    g.fillStyle(OUTLINE).fillCircle(x + 5, y + 46, 12);
+    g.lineStyle(8, 0x6fb03e).lineBetween(x, y + 2, x + 5, y + 42);
+    g.fillStyle(0x6fb03e).fillCircle(x + 5, y + 45, 8).fillRect(x - 3, y + 46, 4, 12).fillRect(x + 3, y + 48, 4, 13).fillRect(x + 9, y + 46, 4, 11);
+  }
+  if (core) {
+    // Torn-open hull and the glowing core
+    g.fillStyle(OUTLINE).fillCircle(c, 146, 48).fillTriangle(110, 130, 130, 112, 134, 156).fillTriangle(232, 160, 208, 122, 206, 166);
+    g.fillStyle(0xff2fa0).fillCircle(c, 146, 40);
+    g.fillStyle(0xff9ad2).fillCircle(c, 146, 28);
+    g.fillStyle(0xffffff).fillCircle(c, 146, 16);
+  } else {
+    // Bolted armor plates over the middle
+    g.fillStyle(OUTLINE).fillRoundedRect(108, 112, 124, 66, 12);
+    g.fillStyle(0x7d8590).fillRoundedRect(114, 118, 54, 54, 8).fillRoundedRect(172, 118, 54, 54, 8);
+    g.fillStyle(0xaab2bd).fillRect(119, 122, 44, 5).fillRect(177, 122, 44, 5);
+    g.fillStyle(0x3a3f47);
+    for (const x of [122, 160, 180, 218]) g.fillCircle(x, 134, 3.5).fillCircle(x, 163, 3.5);
+  }
 }
 
 function drawAlien(g: G, open: boolean) {

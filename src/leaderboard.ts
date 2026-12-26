@@ -8,7 +8,7 @@ const URL = 'https://lwlnxsoytbybptudkbpr.supabase.co/rest/v1/scores';
 const KEY = 'sb_publishable_q8EeSsDQXHnnGxq7Q3cwaw_I4MFjRX1';
 
 /** Bump this when the game changes enough that old scores aren't comparable. The board starts empty; old scores stay in the database. */
-export const SEASON = 1;
+export const SEASON = 2; // 1: v0.4-v0.5, before only runs from level 1 counted
 
 /** The local dev build has tuning and cheats, so its scores never go online. */
 export const ONLINE_SCORES = !TUNABLE;

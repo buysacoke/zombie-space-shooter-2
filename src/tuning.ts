@@ -2,7 +2,7 @@ import GUI from 'lil-gui';
 import type Phaser from 'phaser';
 import { audio } from './audio';
 import { DEFAULTS, T, resetTuning, saveTuning, type Tuning } from './config';
-import { unlockLevel } from './save';
+import { clearScores, unlockLevel } from './save';
 
 // Hidden tuning panel. Toggle with the ` key, or the gear button on the title / pause screens.
 
@@ -19,10 +19,16 @@ const FOLDERS: Record<string, Partial<Record<keyof Tuning, Range | null>>> = {
   },
   Zombies: {
     zombieSpeed: [10, 300, 1], zombieAggroSpeed: [10, 500, 5], zombieAggroDist: [0, 600, 5],
-    zombieSpeedPerBoss: [0, 1, 0.05], zombieSpeedBonusMax: [0, 3, 0.1], waveBaseCount: [1, 30, 1], wavePerWaveCount: [0, 10, 1],
+    zombieSpeedPerBoss: [0, 1, 0.05], zombieSpeedBonusMax: [0, 3, 0.1], 
     spawnSpreadSeconds: [0, 15, 0.5], spawnSafeRadius: [0, 500, 10], zombieRespawn: null, zombieRespawnSeconds: [1, 30, 1], zombieEnterSpeed: [40, 600, 10],
     armoredHits: [2, 10, 1], armoredStartWave: [1, 30, 1], armoredChancePerWave: [0, 0.3, 0.01],
     armoredChanceMax: [0, 1, 0.05],
+  },
+  'Waves & squads': {
+    waveBaseCount: [1, 30, 1], wavePerWaveCount: [0, 10, 1], waveLevelStep: [0, 20, 1], waveLevelStepDrop: [0, 10, 1],
+    waveLevelStepMin: [0, 20, 1], waveMaxCount: [5, 150, 1], onScreenBase: [1, 60, 1], onScreenPerLevel: [0, 10, 1],
+    onScreenMax: [4, 150, 1], squadGapSeconds: [0, 20, 0.5], squadWarnSeconds: [0, 4, 0.1], rushLimit: [1, 60, 1], rushSpeed: [0.5, 2.5, 0.05],
+    waitDistance: [100, 600, 10], waitSpeed: [20, 400, 5],
   },
   'Zombie movement': {
     trickyStartLevel: [1, 10, 1], trickyChancePerLevel: [0, 1, 0.05], trickyChanceMax: [0, 1, 0.05],
@@ -31,6 +37,11 @@ const FOLDERS: Record<string, Partial<Record<keyof Tuning, Range | null>>> = {
   'Big Goo': {
     gooHpPct: [10, 300, 5], gooSplitHpPct: [5, 200, 5], gooLobSeconds: [0.5, 10, 0.1], gooLobFlight: [0.4, 3, 0.1],
     gooSplatHurts: null, gooPuddleSeconds: [1, 30, 1], gooPuddleRadius: [30, 160, 2], gooSlow: [0.1, 1, 0.05],
+  },
+  'Zombie Mothership': {
+    motherHpPct: [10, 300, 5], motherTurretSeconds: [0.3, 6, 0.1], motherCoreDamage: [1, 5, 0.1],
+    beamEverySeconds: [1, 30, 0.5], beamSeconds: [1, 10, 0.5], beamPull: [0, 800, 10], beamHalfAngle: [4, 40, 1],
+    beamBreakHits: [1, 60, 1], podFallSeconds: [0.8, 8, 0.1],
   },
   'Boss islands': {
     islandCount: [0, 8, 1], islandsReflect: null, mirrorShotsHurt: null, mirrorShotSpeed: [0.2, 1.5, 0.05],
@@ -47,6 +58,10 @@ const FOLDERS: Record<string, Partial<Record<keyof Tuning, Range | null>>> = {
     dropChance: [0, 0.5, 0.01], cheeseburgerChance: [0, 1, 0.01], floaterMinSeconds: [3, 120, 1], floaterMaxSeconds: [3, 120, 1],
     pickupLifetime: [2, 30, 1], maxSpeedStacks: [1, 12, 1], maxMultiStacks: [1, 8, 1],
     hammerTargets: [1, 50, 1], hammerBossDamagePct: [0, 100, 5], losePowerUpsOnDeath: null,
+  },
+  'Hypno Ring': {
+    hypnoChance: [0, 1, 0.01], hypnoRingSeconds: [0.5, 10, 0.5], hypnoRadius: [60, 500, 10], hypnoSeconds: [1, 15, 0.5],
+    hypnoFuseSeconds: [0, 5, 0.1], hypnoSpeed: [50, 800, 10], hypnoBossDamagePct: [0, 50, 1],
   },
   Audio: { musicVolume: [0, 1, 0.05], sfxVolume: [0, 1, 0.05] },
 };
@@ -85,7 +100,7 @@ function build(game: Phaser.Game): GUI {
     'Clear progress & scores': () => {
       if (confirm('Clear unlocked levels and high scores on this device?')) {
         localStorage.removeItem('zss2.unlockedLevel');
-        localStorage.removeItem('zss2.highScores');
+        clearScores();
       }
     },
   };

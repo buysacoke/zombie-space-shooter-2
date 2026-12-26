@@ -2,12 +2,13 @@ import Phaser from 'phaser';
 import { audio } from '../audio';
 import { HEIGHT, WIDTH } from '../config';
 import { bossName } from '../game/bosses';
-import { getUnlockedLevel } from '../save';
+import { getPracticeBest, getUnlockedLevel } from '../save';
 import { Starfield, button, text } from '../ui';
 
 export class LevelSelectScene extends Phaser.Scene {
   private stars!: Starfield;
   private selected = 1;
+  private info!: Phaser.GameObjects.Text;
   private tiles: Phaser.GameObjects.Rectangle[] = [];
 
   constructor() {
@@ -18,11 +19,12 @@ export class LevelSelectScene extends Phaser.Scene {
     this.stars = new Starfield(this, this.textures.exists('background'));
     audio.playMusic('music-menu');
     const unlocked = getUnlockedLevel();
-    this.selected = unlocked;
+    this.selected = 1; // the run that counts
     this.tiles = [];
 
     text(this, WIDTH / 2, 90, 'CHOOSE A LEVEL', 52, '#8dff5a');
-    text(this, WIDTH / 2, 145, 'Beat a level\'s boss to unlock the next one', 20, '#aabbcc');
+    text(this, WIDTH / 2, 138, 'Beat a level\'s boss to unlock the next one', 20, '#aabbcc');
+    this.info = text(this, WIDTH / 2, 176, '', 22);
 
     const shown = Math.max(5, unlocked + 1);
     const cols = Math.min(5, shown);
@@ -32,7 +34,7 @@ export class LevelSelectScene extends Phaser.Scene {
     for (let lv = 1; lv <= shown; lv++) {
       const i = lv - 1;
       const x = startX + (i % cols) * (size + gap);
-      const y = 300 + Math.floor(i / cols) * (size + 40);
+      const y = 310 + Math.floor(i / cols) * (size + 40);
       const open = lv <= unlocked;
       const tile = this.add
         .rectangle(x, y, size, size, open ? 0x1d4a26 : 0x1a1a22, 0.95)
@@ -62,6 +64,12 @@ export class LevelSelectScene extends Phaser.Scene {
   private select(lv: number) {
     this.selected = lv;
     this.tiles.forEach((t, i) => t.setScale(i + 1 === lv ? 1.08 : 1));
+    if (lv === 1) {
+      this.info.setText('Counts for the WORLD LEADERBOARD').setColor('#ffd84a');
+      return;
+    }
+    const best = getPracticeBest(lv);
+    this.info.setText(`PRACTICE: starts with ${lv - 1} power-up${lv > 2 ? 's' : ''}${best ? `. Your best: ${best}` : ''}`).setColor('#8fd0ff');
   }
 
   private start(level: number) {

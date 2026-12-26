@@ -1,6 +1,6 @@
 # Zombie Space Shooter 2 — Game Design Document
 
-Status: **Prototype playable** (The Original and Big Goo bosses, retro arcade art drawn in code, boss dimensions). Last updated 2026-12-24.
+Status: **Prototype playable** (all three bosses, retro arcade art drawn in code, boss dimensions). Last updated 2026-12-25.
 
 Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). It's a fresh take: we keep what worked (the boss) and redo what didn't (zombie looks, spawning, depth).
 
@@ -11,7 +11,7 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 - Top-down shooter. Fly your ship and shoot lasers at zombies.
 - Zombies come in **only from the top or bottom** of the screen, never from the sides.
 - **Zombies can't leave the screen.** They slide in from the edge, then stay fully on screen, same as the ship (decided 2026-12-24: hiding off screen wasn't fair).
-- **A wave's zombies all arrive at once**, and never right on top of the ship (safe zone, `spawnSafeRadius`, 220px).
+- **Small waves arrive all at once; big waves arrive in squads** (see §6). Zombies never appear right on top of the ship (safe zone, `spawnSafeRadius`, 220px).
 - **Killed zombies stay dead.** The ZSS1 respawn rule is switched off (`zombieRespawn: false`) but kept in the code for possible harder modes later.
 - **Boss waves happen in another dimension** (see §10).
 - **Level = 5 waves + 1 boss wave (wave 6).** Beating a boss = one level complete. You must also kill **all of its barf zombies** to clear the level.
@@ -20,6 +20,9 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 ## 2. Levels & Progression
 
 - Beat a level to unlock the next one.
+- **Runs that start at level 1 count for the leaderboard. Starting later is practice** (decided 2026-12-25). Skipping ahead was worth too many points: beating only level 8 scored more than levels 1–4 together.
+  - Practice gives you the power-ups you'd have picked by then, one per boss *(draft: Multi-shot, Speed, Hammer in turn)*.
+  - It saves your best score for each starting level, on your device only. Beating a boss still unlocks the next level.
 - **Level select:** replay any level you've unlocked. You can go back to earlier levels or replay the one you just beat.
 - Level select is on the menu / leaderboard screen.
 
@@ -43,11 +46,20 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 | Extra Life | +1 life | |
 | Multi-shot | Fires several lasers at once | **5 levels**: levels 1–4 each add a wider pair of lasers, **level 5 also fires backward** *(draft)* |
 | **Hammer** | Smashes **10 random zombies** on screen (all of them if fewer than 10). **A boss counts as one target** and gets smashed too | One-time use, stored; press H / tap the hammer button |
-| **Cheeseburger** | **One of every power-up at once** (+1 Speed, +1 Multi-shot, +1 Hammer). Parts already maxed give +100 points each | **Rare** pickup: about 8% of power-up spawns (`cheeseburgerChance`). Not offered on the after-boss choice screen *(draft)* |
+| **Cheeseburger** | **One of every power-up at once** (+1 Speed, +1 Multi-shot, +1 Hammer, +1 Hypno Ring). Parts already maxed give +100 points each | **Rare** pickup: about 8% of power-up spawns (`cheeseburgerChance`). Not offered on the after-boss choice screen *(draft)* |
+| **Hypno Ring** (built) | A spiral aura around the ship for **2 seconds**. Every zombie or alien it touches joins your side | One-time use, stored; press R / tap the hypno button. The **rarest** pickup: about 5% of power-up spawns (`hypnoChance`). Part of the Cheeseburger. Not offered on the after-boss choice screen *(draft)* |
 | **Nuke** | Kills everything on screen in one shot, **bosses included** | Max **one per 5 boss waves** |
 
 - **Sources:** dropped by killed zombies, floating across the screen, sometimes **barfed out by a boss**, and **your pick after each boss**.
-- **Power-ups carry over** between waves and levels, but **you lose them all when you die** (speed, multi-shot and hammers). Toggle: `losePowerUpsOnDeath`, so we can try both.
+- **Power-ups carry over** between waves and levels, but **you lose them all when you die** (speed, multi-shot, hammers and Hypno Rings). Toggle: `losePowerUpsOnDeath`, so we can try both.
+
+### Hypno Ring rules (decided 2026-12-25)
+- Made for getting out when you're surrounded, and for **recruiting as many zombies as you can** at once.
+- A recruit stays hypnotized for **5 seconds**, hunting the nearest enemy. If it doesn't find one, it **flashes faster and faster** (1.5s), then explodes.
+- **Each recruit takes out one zombie**, armored recruits included: both explode. Crashing into an **armored** zombie only takes off one hit.
+- **Bosses can't be hypnotized**, but recruits can crash into them for damage *(draft: 4% of the boss's health each)*.
+- **Aliens can be hypnotized.** Recruits can't hurt you.
+- *(Drafts:* your lasers and hammer skip recruits, and you still get the points when they explode.*)*
 
 ## 6. Zombies
 
@@ -57,12 +69,27 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 | Armored | 3–4 | Wearing armor plates |
 | Robot-suit | 3–4 | Same stats as Armored, different look: a zombie inside a robot suit |
 
+### Waves & squads (decided 2026-12-25)
+| Level | Zombies per wave | Most on screen |
+|---|---|---|
+| 1 | 6–14 | 10 |
+| 2 | 14–22 | 12 |
+| 3 | 20–28 | 14 |
+| 5 | 28–36 | 18 |
+| 10 | 40 (the most ever) | 24 (the most ever) |
+
+- **Why:** waves used to grow by 2 forever (101 zombies in level 10), so late levels were impossible. Later levels should be hard because of **new zombie types**, not bigger crowds.
+- **Squads:** a wave bigger than the on-screen limit arrives in groups. Each comes from **one edge**, after a 1-second flashing warning, and never from an edge you're close to. The next one comes after 5 seconds, or sooner if you've nearly cleared the screen.
+- **Rush limit:** at most **8** zombies attack at once. The rest keep their distance and sway until it's their turn.
+- **Attacking zombies are 15% faster** in regular waves, so the early levels are a bit harder *(draft)*.
+- **Boss waves are unchanged:** no rush limit and no speed boost. We like them hard.
+
 ### Movement
 - **Barfed zombies never fly straight:** they curve out of the boss's mouth, then weave or spiral in.
 - **Later levels get smarter zombies, not just faster ones.** Some wave zombies **weave** (swing side to side) or **spiral** (circle inward, switching direction at random). *(Numbers are drafts:* starts at level 2, 25% more per level up to 80%; speed bonus per boss cut from 20% to 10% and capped at +40%.*)*
 - All of it is adjustable in the tuning panel under "Zombie movement".
 
-*(Open: extra types to consider: fast runner, spitter, splitter, exploder.)*
+*(Next: new zombie types. The proposed list is in `IDEAS.md`, waiting for critique.)*
 
 ## 7. Bosses
 
@@ -96,11 +123,11 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 - **Barf:** a goo geyser that sprays zombies in every direction.
 - **Phase 2 (0% HP):** melts and **splits into 2 smaller Goos** with their own health bars. They're faster and barf smaller groups more often. **Stops at 2** (no further splitting). The boss dies for real when both are beaten.
 
-### Boss 3: Zombie Mothership (not built yet; The Original stands in on level 3)
-- **Look:** a rusted alien saucer covered in zombie flesh, with a glowing belly hatch and zombie arms hanging out of the windows.
-- **Attack:** a sweeping **tractor beam** that pulls the ship toward it, plus turret shots.
-- **Barf:** the belly hatch drops **pods** that crack open into zombies. **Shoot a pod before it lands** and the zombie never comes out.
-- **Phase 2:** the armor plates blow off and expose a glowing core. The boss is more vulnerable but fires 2× as fast.
+### Boss 3: Zombie Mothership (built)
+- **Look:** a rusted alien saucer covered in zombie flesh, with a glowing belly hatch, zombie arms hanging out of the windows, and a zombie pilot in a glass dome.
+- **Attack:** a sweeping **tractor beam** that pulls the ship toward it, plus turret shots. *(Drafts:* it cruises along the top instead of chasing you. The beam's outline blinks for 0.9s first, then it sweeps for 4s. You can always fly out of it, or **break it with 12 laser hits**. The turrets rest while the beam is on.*)*
+- **Barf:** the belly hatch drops **pods** that crack open into zombies. **Shoot a pod before it lands** and the zombie never comes out. Rings mark the landing spots. *(Drafts:* 2.8s to land, +15 points for a shot pod, falling pods don't hurt you.*)*
+- **Phase 2 (50% HP):** the armor plates blow off and expose a glowing core. Lasers do 1.5× damage *(draft)*, but it fires 2× as fast and keeps firing during the beam.
 
 ## 8. Music & Audio
 
@@ -113,8 +140,9 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 - **Names up to 24 characters** (ZSS1 allowed 16). Long names shrink to fit on the list, then get cut off with "…".
 - **The online version is not tunable.** The tuning panel and cheats exist only in the local dev build (`npm run dev`), so online scores are all played with the same settings.
 - **Backend: Supabase** (`src/leaderboard.ts`, table and rules in `supabase/setup.sql`). The game can only read and add scores. Scores from the local test version are never sent.
+- **Only runs that start at level 1 count** (decided 2026-12-25). The lists on your device follow the same rule.
 - **Versions:** every score shows the game version it was earned on, and every commit gets a new version (0.4, 0.5, ...). All versions share one board.
-- **Seasons:** each score has a season number. Bump `SEASON` to start a fresh board when the game changes a lot; old scores stay in the database.
+- **Seasons:** each score has a season number. Bump `SEASON` to start a fresh board when the game changes a lot; old scores stay in the database. **Season 2** starts with the level-1 rule and the new wave sizes.
 - **No bad-word filter for now** (decided 2026-12-22).
 
 ## 10. Art Direction
@@ -141,8 +169,8 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 
 ## 12. Prototype v0.1 Scope
 
-In: Levels 1, 2, 3... (all use The Original, getting tougher), regular + armored zombies, barf summon with deepening "bum bum bum", ammo + recharge, lives (max 4), Speed / Multi-shot / Hammer power-ups, power-up choice after each boss, level select with unlocking, local high scores, keyboard + touch.
-Out (for now): Mothership, boss phases, robot-suit zombie, nuke, extra-life power-up, global leaderboard.
+In: Levels 1, 2, 3... (The Original, Big Goo and the Zombie Mothership take turns, getting tougher), regular + armored zombies, barf summon with deepening "bum bum bum", ammo + recharge, lives (max 4), Speed / Multi-shot / Hammer power-ups, power-up choice after each boss, level select with unlocking, local high scores, keyboard + touch.
+Out (for now): The Original's phase 2, armored boss repeats, robot-suit zombie, nuke, extra-life power-up, global leaderboard.
 
 ## Open Questions
 
@@ -166,7 +194,8 @@ Out (for now): Mothership, boss phases, robot-suit zombie, nuke, extra-life powe
 - [x] ~~Power-ups on death~~ Lost, with a toggle.
 - [ ] Extra zombie types (fast runner, spitter, splitter, exploder)?
 - [ ] Scoring: points per kill type? Boss bonus? Combo multiplier?
-- [ ] Difficulty ramp between levels (zombie count, speed, armored mix)?
+- [x] ~~Difficulty ramp between levels~~ Wave sizes level off, squads and a rush limit (§6).
+- [ ] Boss health grows by 100 every level forever. Cap it around level 7?
 - [ ] Respawn rules and immunity (ZSS1 had 3s flashing immunity)?
 
 ### Round 3 (look & sound)
@@ -178,7 +207,7 @@ Out (for now): Mothership, boss phases, robot-suit zombie, nuke, extra-life powe
 
 ### Round 4 (leaderboard & platform)
 - [x] ~~Name entry~~ Free text, no filter for now.
-- [ ] Leaderboard: overall only, or per level too?
+- [x] ~~Leaderboard: overall only, or per level too?~~ World board for runs from level 1; practice bests per level on your device.
 - [ ] Platforms: MacBook keyboard + iPad touch (like ZSS1)? Phones?
 - [x] ~~Hosting~~ GitHub Pages at buysacoke.com/zombie-space-shooter-2 (`npm run deploy`).
 - [x] ~~Tech~~ Phaser 4.

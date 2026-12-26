@@ -45,9 +45,22 @@ export const DEFAULTS = {
   barfTrickyChance: 1,     // share of barfed zombies that weave or spiral (any level)
   weaveAmount: 1.1,        // how far weaving zombies swing from side to side
   spiralTightness: 0.55,   // lower = wider, longer spirals around the ship
-  waveBaseCount: 3,
-  wavePerWaveCount: 2,
-  spawnSpreadSeconds: 0,   // 0 = whole wave appears at once; >0 = trickle in over this many seconds
+  waveBaseCount: 6,        // zombies in level 1, wave 1
+  wavePerWaveCount: 2,     // more per wave within a level
+  waveLevelStep: 8,        // more per level: +8, then +6, then +4 for every level after that...
+  waveLevelStepDrop: 2,
+  waveLevelStepMin: 4,
+  waveMaxCount: 40,        // ...and never more than this in one wave
+  onScreenBase: 10,        // most wave zombies on screen at once in level 1; bigger waves arrive in squads
+  onScreenPerLevel: 2,
+  onScreenMax: 24,
+  squadGapSeconds: 5,      // time between squads (sooner if you've nearly cleared the screen)
+  squadWarnSeconds: 1,     // how long the edge flashes before a squad arrives
+  rushLimit: 8,            // most wave zombies coming at you at once; the rest hang back (boss waves have no limit)
+  rushSpeed: 1.15,         // speed boost for zombies on the attack in regular waves (1 = none)
+  waitDistance: 300,       // how far away the others wait their turn
+  waitSpeed: 110,
+  spawnSpreadSeconds: 0,   // small waves: 0 = whole wave appears at once; >0 = trickle in over this many seconds
   spawnSafeRadius: 220,    // zombies never appear closer than this to the ship
   zombieRespawn: false,    // ZSS1 rule (off for now): dead zombies come back until the whole wave is dead at once
   zombieRespawnSeconds: 10,
@@ -83,6 +96,17 @@ export const DEFAULTS = {
   gooPuddleRadius: 72,
   gooSlow: 0.45,           // ship speed while stuck in goo
 
+  // Boss 3: Zombie Mothership
+  motherHpPct: 100,        // health as % of a normal boss at that level
+  motherTurretSeconds: 1.5, // average time between turret shots (half that once the armor is off)
+  motherCoreDamage: 1.5,   // laser damage multiplier once the core is exposed (half health)
+  beamEverySeconds: 6,     // time between tractor beams
+  beamSeconds: 4,          // how long each one sweeps
+  beamPull: 250,           // how hard it pulls, vs. ship speed 415: you can always fly out
+  beamHalfAngle: 12,       // half the beam's width, in degrees
+  beamBreakHits: 12,       // laser hits on the ship that cut the beam off early
+  podFallSeconds: 2.8,     // time to shoot a pod before it lands and hatches
+
   // Boss dimension islands
   islandCount: 5,          // applies from the next boss wave
   islandsReflect: true,    // islands mirror the player's shots
@@ -95,6 +119,7 @@ export const DEFAULTS = {
   // Power-ups
   dropChance: 0.06,
   cheeseburgerChance: 0.08, // share of power-up spawns that are a Cheeseburger (one of everything)
+  hypnoChance: 0.05,       // share that are a Hypno Ring (the rarest of all)
   floaterMinSeconds: 20,
   floaterMaxSeconds: 40,
   pickupLifetime: 9,
@@ -102,7 +127,13 @@ export const DEFAULTS = {
   maxMultiStacks: 5,       // levels 1-4 add a wider pair of lasers each, level 5 also fires backward
   hammerTargets: 10,
   hammerBossDamagePct: 25, // % of boss max HP a hammer smash removes (100 = instant kill)
-  losePowerUpsOnDeath: true, // speed, multi-shot and hammers all reset when you die
+  hypnoRingSeconds: 2,     // how long the ring stays around the ship
+  hypnoRadius: 190,
+  hypnoSeconds: 5,         // how long a zombie stays hypnotized...
+  hypnoFuseSeconds: 1.5,   // ...then it flashes faster and faster for this long and explodes
+  hypnoSpeed: 320,
+  hypnoBossDamagePct: 4,   // % of boss max HP removed when a hypnotized zombie crashes into it
+  losePowerUpsOnDeath: true, // speed, multi-shot, hammers and Hypno Rings all reset when you die
 
   // Audio
   musicVolume: 0.5,

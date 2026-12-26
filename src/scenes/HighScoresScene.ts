@@ -51,7 +51,7 @@ export class HighScoresScene extends Phaser.Scene {
     show(ONLINE_SCORES || !data.submit);
   }
 
-  private showLocal(highlight?: number, note = 'Scores from this device') {
+  private showLocal(highlight?: number, note = 'Scores from this device, for runs that start at level 1') {
     this.shown++;
     this.subtitle.setText(note);
     this.draw(getHighScores(), highlight ?? -1);
@@ -59,7 +59,7 @@ export class HighScoresScene extends Phaser.Scene {
 
   private async showGlobal(submitted: Promise<number> | null) {
     const ticket = ++this.shown;
-    this.subtitle.setText(ONLINE_SCORES ? 'Everyone, everywhere' : 'Everyone, everywhere (scores from this test version are not sent)');
+    this.subtitle.setText(ONLINE_SCORES ? 'Everyone, everywhere, for runs that start at level 1' : 'Runs that start at level 1 (scores from this test version are not sent)');
     this.list.removeAll(true);
     this.list.add(text(this, WIDTH / 2, 330, 'LOADING...', 26, '#aabbcc'));
     const stale = () => ticket !== this.shown || !this.scene.isActive();

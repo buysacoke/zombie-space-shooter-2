@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import { audio } from '../audio';
 import { VERSION, WIDTH } from '../config';
-import { NAME_MAX, addHighScore, isHighScore } from '../save';
+import { NAME_MAX, addHighScore, getPracticeBest, isHighScore, savePracticeScore } from '../save';
 import { Starfield, button, text } from '../ui';
 
 interface Data {
   score: number;
   level: number;
+  start: number; // level the run started on; only runs from level 1 count for the leaderboard
 }
 
 export class GameOverScene extends Phaser.Scene {
@@ -25,6 +26,18 @@ export class GameOverScene extends Phaser.Scene {
     text(this, WIDTH / 2, 160, 'GAME OVER', 88, '#ff4444');
     text(this, WIDTH / 2, 260, `SCORE  ${data.score}`, 40);
     text(this, WIDTH / 2, 310, `Reached level ${data.level}`, 22, '#aabbcc');
+
+    if (data.start > 1) {
+      const isBest = savePracticeScore(data.start, data.score);
+      const best = getPracticeBest(data.start);
+      text(this, WIDTH / 2, 380, isBest ? `NEW PRACTICE BEST FOR LEVEL ${data.start}!` : `Practice best for level ${data.start}: ${best}`, 28, '#ffd84a');
+      text(this, WIDTH / 2, 425, 'Start at level 1 to get on the world leaderboard', 20, '#8899aa');
+      const again = () => this.scene.start('Game', { level: data.start });
+      button(this, WIDTH / 2, 510, 'TRY AGAIN', again);
+      button(this, WIDTH / 2, 590, 'CHOOSE A LEVEL', () => this.scene.start('LevelSelect'), 320, 60, 0x44506a);
+      button(this, WIDTH / 2, 670, 'MENU', () => this.scene.start('Title'), 320, 60, 0x44506a);
+      return;
+    }
 
     // Any score can go on the world leaderboard, so always ask for a name
     if (data.score <= 0) {

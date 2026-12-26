@@ -6,27 +6,33 @@ When an idea gets merged into `GDD.md`, move it to the "Merged" section at the b
 
 ---
 
-## Hypno Ring (power-up)
-*Added 2026-12-24. Queued, not built. Relates to GDD §5 Power-ups. The reverse of Big Goo's hypno eyes: this time you do the hypnotizing.*
+## New Zombie Types (proposed list)
+*Drafted 2026-12-25 for critique. Nothing here is decided or built. Relates to GDD §6 Zombies.*
 
-- Creates an **aura ring around the ship for 5 seconds**.
-- Any zombie that goes inside the ring is **hypnotized and joins your side** for a very short time.
-- A hypnotized zombie **crashes into another zombie and both explode**.
-- **Armored zombies don't explode from one crash.** It only counts as their first hit.
-- **Bosses can't be hypnotized.**
+| # | Type | From level | Hits | What it does | How you beat it |
+|---|---|---|---|---|---|
+| 1 | **Runner** | 1 | 1 | Skinny, sprints straight at you, usually in pairs | Shoot early, before it's close |
+| 2 | **Dodger** | 2 | 1 | Jumps sideways when a laser is coming, then needs a moment to recover | Shoot again right after it jumps, or use multi-shot |
+| 3 | **Lunger** | 3 | 2 | Stops, shakes, then dashes in a straight line and gets tired | Step aside, then shoot it while it rests |
+| 4 | **Thief** | 3 | 1 | Ignores you, grabs a floating power-up and runs for the edge | Shoot it before it escapes and the power-up drops |
+| 5 | **Spitter** | 4 | 2 | Keeps its distance and spits slow goo balls | Hunt it down first, or shoot the goo out of the air |
+| 6 | **Robot suit** | 5 | 8 | Big and slow. When the suit breaks, a regular zombie climbs out | Keep moving and keep shooting |
+| 7 | **Splitter** | 6 | 2 | Fat zombie that bursts into two small, fast ones | Pop it while it's far away |
+| 8 | **Exploder** | 7 | 1 | Ticks and glows. Shooting it sets off a blast that kills zombies and you | Shoot it inside a crowd, from a distance |
+| 9 | **Screamer** | 8 | 2 | Its scream makes every zombie attack at once for 3 seconds | Take it out first |
+| 10 | **Shield zombie** | 9 | 3 | Carries a door that blocks lasers from the front, but turns slowly | Fly around it, or use the hammer or Hypno Ring |
 
-**Open threads (not decided yet):**
-- Does it start right away when picked up, or is it stored and used with a button like the hammer?
-- If a hypnotized zombie can't find a target before time runs out, does it turn back or pop?
-- Can hypnotized zombies crash into a boss and hurt it?
-- When an armored zombie is the hypnotized one, does it survive the crash and keep going?
-- Can hypnotized zombies still hurt you?
-- Does it work on aliens?
-- How do you get it: normal drops, rare, the after-boss choice, part of the Cheeseburger?
+**Rules for mixing them**
+- Each new type first shows up in a small group, with its name on the banner.
+- At most 3 special types in one wave, and at most 40% of the wave.
+- Robot suits, spitters and screamers: at most 2 at once.
+
+**Suggested build order:** Runner, Dodger and Lunger first. Then Spitter, Robot suit and Exploder. The rest after playtesting.
 
 ---
 
 ## Merged into GDD
+- **Hypno Ring** → GDD §5 Power-ups (built 2026-12-25).
 - **Backgrounds: Space vs. Boss Dimension** → GDD §10 Art Direction (built in v0.2; open threads answered as drafts, and the rest moved to Open Questions).
 - **Longer Player Names** → GDD §9 Leaderboard (max 24 characters; long names shrink, then "…").
 - **Zombies Spawn All at Once** → GDD §1 Core Loop (all at once + 220px safe zone around the ship).

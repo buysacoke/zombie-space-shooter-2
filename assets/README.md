@@ -16,11 +16,16 @@ PNG (or .webp/.jpg). Any size works, because the game scales it to fit. Square i
 | `boss-goo.png` | Boss 2: Big Goo. Your image replaces the spinning eyes too |
 | `goo-blob.png` | Goo that Big Goo throws |
 | `goo-puddle.png` | Sticky puddle |
+| `boss-mothership.png` | Boss 3: Zombie Mothership, a wide saucer with its belly hatch at the bottom |
+| `boss-mothership-core.png` | The Mothership after its armor blows off (glowing core) |
+| `pod.png` | Pod the Mothership drops |
 | `laser.png` | Player laser bolt, pointing up |
 | `boss-laser.png` | Boss laser blast |
 | `powerup-speed.png` | Speed power-up |
 | `powerup-multishot.png` | Multi-shot power-up |
 | `powerup-hammer.png` | Hammer power-up |
+| `powerup-hypno.png` | Hypno Ring power-up (the rarest) |
+| `hypno-ring.png` | The ring around the ship (the game spins it) |
 | `powerup-cheeseburger.png` | Cheeseburger power-up (rare: one of everything) |
 | `hammer.png` | The hammer that slams down on zombies (head at the top) |
 | `background.png` | Space background (wide, dark). Optional: the starfield is the look we're keeping |
@@ -61,6 +66,13 @@ MP3 (or .wav/.ogg/.m4a). Music files loop automatically.
 | `sfx-goo-lob.mp3` | Big Goo throws a blob |
 | `sfx-goo-splat.mp3` | Goo lands (splat) |
 | `sfx-goo-split.mp3` | Big Goo splits in two |
+| `sfx-squad.mp3` | Warning: a squad is about to arrive |
+| `sfx-hypno.mp3` | Hypno Ring switches on |
+| `sfx-hypno-crash.mp3` | Hypnotized zombie crashes and explodes |
+| `sfx-beam.mp3` | Mothership tractor beam |
+| `sfx-pod-drop.mp3` | Mothership drops pods |
+| `sfx-pod-hatch.mp3` | Pod lands and hatches |
+| `sfx-armor-blow.mp3` | Mothership armor blows off |
 | `sfx-warp-in.mp3` | Warp into the boss dimension (whoosh rising) |
 | `sfx-warp-out.mp3` | Warp back to normal space (whoosh falling) |
 
