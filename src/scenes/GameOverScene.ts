@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { audio } from '../audio';
-import { VERSION, WIDTH } from '../config';
+import { HEIGHT, VERSION, WIDTH } from '../config';
 import { NAME_MAX, addHighScore, getPracticeBest, isHighScore, savePracticeScore } from '../save';
 import { Starfield, button, setupCamera, text } from '../ui';
 
@@ -51,6 +51,19 @@ export class GameOverScene extends Phaser.Scene {
     const input = document.getElementById('name-entry') as HTMLInputElement;
     input.value = localStorage.getItem('zss2.lastName') ?? '';
     input.style.display = 'block';
+    // The box is a web page element, so keep it lined up with the game picture: between the prompt and SAVE
+    const place = () => {
+      const r = this.game.canvas.getBoundingClientRect();
+      const k = r.width / WIDTH;
+      input.style.left = `${r.left + r.width / 2}px`;
+      input.style.top = `${r.top + (462 / HEIGHT) * r.height}px`;
+      input.style.width = `${Math.min(r.width * 0.9, Math.max(260, 560 * k))}px`;
+      input.style.height = `${Math.max(30, 66 * k)}px`;
+      input.style.fontSize = `${Math.max(16, 22 * k)}px`; // under 16px, iPhones zoom in on the page
+    };
+    place();
+    this.scale.on('resize', place);
+    window.addEventListener('resize', place);
     setTimeout(() => input.focus(), 50);
 
     let saved = false;
@@ -70,6 +83,8 @@ export class GameOverScene extends Phaser.Scene {
     input.addEventListener('keydown', onKey);
     button(this, WIDTH / 2, 560, 'SAVE', save, 220, 56);
     this.events.once('shutdown', () => {
+      this.scale.off('resize', place);
+      window.removeEventListener('resize', place);
       input.style.display = 'none';
       input.removeEventListener('keydown', onKey);
     });
