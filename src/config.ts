@@ -65,6 +65,34 @@ export const DEFAULTS = {
   zombieRespawn: false,    // ZSS1 rule (off for now): dead zombies come back until the whole wave is dead at once
   zombieRespawnSeconds: 10,
   zombieEnterSpeed: 150,   // how fast new zombies slide onto the screen; after that they can't leave it
+  // Special zombie types (which level each one starts in: src/game/zombies.ts)
+  specialIntroCount: 3,    // how many of a new type come in the wave that introduces it
+  specialTypesMax: 3,      // most different special types in one wave
+  specialShareBase: 0.15,  // share of a level 1 wave that is special types...
+  specialSharePerLevel: 0.05, // ...plus this per level...
+  specialShareMax: 0.4,    // ...up to this
+  runnerSpeed: 235,
+  dodgeSpeed: 520,
+  dodgeCooldown: 1.4,      // seconds before a Dodger can jump again: your chance to hit it
+  lungeRange: 340,
+  lungeSpeed: 620,
+  lungeShake: 0.6,         // warning time before the dash
+  lungeRest: 1.1,          // how long it's worn out afterward
+  thiefSpeed: 190,
+  spitSeconds: 3,          // time between a Spitter's goo balls
+  spitSpeed: 200,
+  robotHits: 8,
+  robotSpeed: 70,
+  miniSpeed: 210,          // the two halves of a Splitter
+  blastRadius: 115,        // Exploder
+  screamSeconds: 7,
+  frenzySeconds: 3,        // how long everyone attacks after a scream
+  shieldHits: 3,
+  shieldSpeed: 85,
+  shieldDoorHits: 6,       // blocked shots until the door shatters
+  shieldTurn: 0.9,         // how fast it can turn its door (radians per second)
+  shieldArc: 55,           // degrees to each side of the door that are covered
+
   armoredHits: 3,
   armoredStartWave: 3,     // first overall wave with armored zombies
   armoredChancePerWave: 0.06,
@@ -97,15 +125,30 @@ export const DEFAULTS = {
   gooSlow: 0.45,           // ship speed while stuck in goo
 
   // Boss 3: Zombie Mothership
-  motherHpPct: 100,        // health as % of a normal boss at that level
-  motherTurretSeconds: 1.5, // average time between turret shots (half that once the armor is off)
+  motherHpPct: 250,        // health as % of a normal boss at that level
+  motherTurretSeconds: 1.2, // average time between turret shots (half that once the armor is off)
+  motherFanAngle: 16,      // each turret shot is a fan of three, this many degrees apart
+  motherDiveSpeed: 520,    // it dives at you after a beam, unless you broke the beam
   motherCoreDamage: 1.5,   // laser damage multiplier once the core is exposed (half health)
   beamEverySeconds: 6,     // time between tractor beams
-  beamSeconds: 4,          // how long each one sweeps
-  beamPull: 250,           // how hard it pulls, vs. ship speed 415: you can always fly out
+  beamSeconds: 4.5,
+  beamPull: 0.65,          // how hard it pulls, as a share of your ship's own speed (so Speed power-ups don't cancel it)
+  beamGrip: 0.7,           // your controls work at this share of normal speed inside the beam
+  beamTurn: 0.5,           // how fast the beam follows you (radians per second)
   beamHalfAngle: 12,       // half the beam's width, in degrees
-  beamBreakHits: 12,       // laser hits on the ship that cut the beam off early
-  podFallSeconds: 2.8,     // time to shoot a pod before it lands and hatches
+  beamBreakHits: 18,       // laser hits on the ship that cut the beam off early
+  podExtra: 1,             // pods on top of the usual barf count
+  podFallSeconds: 2.3,     // time to shoot a pod before it lands and hatches
+
+  // Boss 4: Zombipede
+  pedeHpPct: 165,          // health as % of a normal boss at that level
+  pedeSegments: 14,        // body length at full health; it gets shorter as you hurt it
+  pedeSpeed: 220,
+  pedeTurn: 2.3,           // how sharply it can turn (radians per second)
+  pedeSpitSeconds: 2.1,    // time between goo volleys from its body
+  pedeChargeSeconds: 5,    // time between charges at the ship
+  pedeChargeSpeed: 640,
+  pedeRageSpeed: 1.25,     // speed boost below half health; it also charges twice in a row
 
   // Boss dimension islands
   islandCount: 5,          // applies from the next boss wave

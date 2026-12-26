@@ -12,12 +12,17 @@ PNG (or .webp/.jpg). Any size works, because the game scales it to fit. Square i
 | `zombie.png` | Regular zombie (1 hit) |
 | `zombie-armored.png` | Armored zombie (3 hits) |
 | `alien.png` | Alien that pops out of the mirror islands |
+| `zombie-runner.png`, `zombie-dodger.png`, `zombie-lunger.png`, `zombie-thief.png`, `zombie-spitter.png`, `zombie-robot.png`, `zombie-splitter.png`, `zombie-exploder.png`, `zombie-screamer.png`, `zombie-shield.png` | The special zombie types |
+| `zombie-mini.png` | The small ones a Splitter bursts into |
+| `shield-door.png` | The shield zombie's door, seen edge-on (wide and flat) |
 | `boss.png` | Boss 1: The Original. Keep the **mouth in the lower third**, because barf comes out there |
 | `boss-goo.png` | Boss 2: Big Goo. Your image replaces the spinning eyes too |
 | `goo-blob.png` | Goo that Big Goo throws |
 | `goo-puddle.png` | Sticky puddle |
 | `boss-mothership.png` | Boss 3: Zombie Mothership, a wide saucer with its belly hatch at the bottom |
 | `boss-mothership-core.png` | The Mothership after its armor blows off (glowing core) |
+| `boss-zombipede.png` | Boss 4: the Zombipede's head |
+| `zombipede-segment.png` | One piece of the Zombipede's body, heading right |
 | `pod.png` | Pod the Mothership drops |
 | `laser.png` | Player laser bolt, pointing up |
 | `boss-laser.png` | Boss laser blast |
@@ -67,6 +72,9 @@ MP3 (or .wav/.ogg/.m4a). Music files loop automatically.
 | `sfx-goo-splat.mp3` | Goo lands (splat) |
 | `sfx-goo-split.mp3` | Big Goo splits in two |
 | `sfx-squad.mp3` | Warning: a squad is about to arrive |
+| `sfx-dodge.mp3`, `sfx-lunge.mp3`, `sfx-steal.mp3`, `sfx-spit.mp3`, `sfx-explode.mp3`, `sfx-scream.mp3` | Special zombies: Dodger, Lunger, Thief, Spitter, Exploder, Screamer (`sfx-spit` and `sfx-lunge` are used by bosses too) |
+| `sfx-block.mp3` / `sfx-suit-break.mp3` | Laser hits the shield zombie's door / door or robot suit breaks |
+| `sfx-pede-charge.mp3` / `sfx-pede-pop.mp3` | A boss is about to charge / a piece of the Zombipede bursts |
 | `sfx-hypno.mp3` | Hypno Ring switches on |
 | `sfx-hypno-crash.mp3` | Hypnotized zombie crashes and explodes |
 | `sfx-beam.mp3` | Mothership tractor beam |

@@ -1,6 +1,6 @@
 # Zombie Space Shooter 2 — Game Design Document
 
-Status: **Prototype playable** (all three bosses, retro arcade art drawn in code, boss dimensions). Last updated 2026-12-25.
+Status: **Prototype playable** (four bosses, 10 special zombie types, retro arcade art drawn in code, boss dimensions). Last updated 2026-12-25.
 
 Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). It's a fresh take: we keep what worked (the boss) and redo what didn't (zombie looks, spawning, depth).
 
@@ -84,6 +84,26 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 - **Attacking zombies are 15% faster** in regular waves, so the early levels are a bit harder *(draft)*.
 - **Boss waves are unchanged:** no rush limit and no speed boost. We like them hard.
 
+### Special zombie types (all 10 built 2026-12-25, numbers are drafts)
+| Type | From level | Hits | What it does | How you beat it |
+|---|---|---|---|---|
+| **Runner** | 1 | 1 | Sprints straight at you | Shoot early |
+| **Dodger** | 2 | 1 | Jumps out of the way of a laser, then needs 1.4 seconds before it can jump again | Shoot again right after it jumps |
+| **Lunger** | 3 | 2 | Shakes, dashes in a straight line, then rests | Step aside, shoot while it rests |
+| **Thief** | 3 | 1 | Steals a floating power-up and runs off the top or bottom. If there's nothing to steal, a power-up floats in | Shoot it: the power-up drops |
+| **Spitter** | 4 | 2 | Keeps its distance, spits slow goo balls | Shoot the goo, then hunt it down |
+| **Robot suit** | 5 | 8 | Big and slow. A regular zombie climbs out when the suit breaks | Keep moving and shooting |
+| **Splitter** | 6 | 2 | Bursts into two small, fast ones | Pop it far away |
+| **Exploder** | 7 | 1 | Blows up when shot; the blast kills zombies **and you**, and sets off other Exploders | Shoot it in a crowd, from a distance |
+| **Screamer** | 8 | 2 | Its scream makes every zombie attack for 3 seconds | Take it out first |
+| **Shield zombie** | 9 | 3 | A door blocks lasers from the front and turns slowly. It shatters after 6 blocked shots | Break the door or get around it |
+
+- **A new type arrives in a small group** (3, or 2 for the rarer types) in wave 2 of its level, with a card showing its name and a tip. Level 3's second type (Thief) comes in wave 4.
+- **Mixing:** at most 3 special types per wave. Their share grows from 15% on level 1 to 40% from level 6. At most 2 each of Thief, Spitter, Robot suit, Screamer and Shield zombie per wave.
+- Thieves, Spitters and Screamers don't count toward the rush limit.
+- Hypnotized ones leave nobody behind, and a hypnotized Exploder's blast can't hurt you.
+- Bosses still only summon regular and armored zombies.
+
 ### Movement
 - **Barfed zombies never fly straight:** they curve out of the boss's mouth, then weave or spiral in.
 - **Later levels get smarter zombies, not just faster ones.** Some wave zombies **weave** (swing side to side) or **spiral** (circle inward, switching direction at random). *(Numbers are drafts:* starts at level 2, 25% more per level up to 80%; speed bonus per boss cut from 20% to 10% and capped at +40%.*)*
@@ -109,7 +129,8 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 | 1 | The Original | |
 | 2 | Big Goo | |
 | 3 | Zombie Mothership | |
-| 4+ | Repeats of 1–3 in **armored versions**: tougher, with new attacks (armor doesn't need to be shot off first) | Later boss levels can have **multiple bosses at once** |
+| 4 | Zombipede | |
+| 5+ | Repeats of 1–4 in **armored versions**: tougher, with new attacks (armor doesn't need to be shot off first) *(today they repeat with more health and speed only)* | Later boss levels can have **multiple bosses at once** |
 
 ### Boss 1: The Original (nod to ZSS1)
 - **Look:** very close to the ZSS1 boss, redrawn in the new sprite style.
@@ -125,9 +146,23 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 
 ### Boss 3: Zombie Mothership (built)
 - **Look:** a rusted alien saucer covered in zombie flesh, with a glowing belly hatch, zombie arms hanging out of the windows, and a zombie pilot in a glass dome.
-- **Attack:** a sweeping **tractor beam** that pulls the ship toward it, plus turret shots. *(Drafts:* it cruises along the top instead of chasing you. The beam's outline blinks for 0.9s first, then it sweeps for 4s. You can always fly out of it, or **break it with 12 laser hits**. The turrets rest while the beam is on.*)*
-- **Barf:** the belly hatch drops **pods** that crack open into zombies. **Shoot a pod before it lands** and the zombie never comes out. Rings mark the landing spots. *(Drafts:* 2.8s to land, +15 points for a shot pod, falling pods don't hurt you.*)*
-- **Phase 2 (50% HP):** the armor plates blow off and expose a glowing core. Lasers do 1.5× damage *(draft)*, but it fires 2× as fast and keeps firing during the beam.
+- **Attack:** a **tractor beam** that pulls the ship toward it, plus turret shots. *(Drafts:* it cruises along the top instead of chasing you. The beam's outline blinks for 0.9s first, then it follows you for 4.5s. You can fly out of it, or **break it with 18 laser hits**.*)*
+- **Barf:** the belly hatch drops **pods** that crack open into zombies. **Shoot a pod before it lands** and the zombie never comes out. Rings mark the landing spots. *(Drafts:* 2.3s to land, +15 points for a shot pod, falling pods don't hurt you.*)*
+- **Phase 2 (50% HP):** the armor plates blow off and expose a glowing core. Lasers do 1.5× damage *(draft)*, but it fires 2× as fast and the beam turns faster.
+
+**Made harder 2026-12-25** (it was easier than Big Goo) *(numbers are drafts)*:
+- The tractor beam now **follows you** instead of sweeping blindly. It pulls at 65% of your ship's own speed and slows your controls, so Speed power-ups don't cancel it. You can still fly out sideways.
+- Breaking the beam takes **18 hits** (was 12). If you don't break it, the Mothership **dives at you** when the beam ends.
+- Turrets fire **fans of 3** and keep firing during the beam. One more pod per drop, and pods fall faster.
+- Health is 250% of a normal boss at that level.
+
+### Boss 4: Zombipede (built 2026-12-25, whole design is a draft)
+- **Look:** a giant zombie centipede with six eyes, a purple shell and 14 body pieces that follow its head.
+- **Attack:** slithers in loops around you. Every 5 seconds or so it shakes, shows a dotted line where it's aiming, then **charges**. Body pieces spit goo balls that you can shoot.
+- **Every body piece can be shot, and every piece kills you on touch.** It gets **shorter as it loses health**.
+- **Barf:** zombies climb out all along its body.
+- **Phase 2 (50% health):** gets mad: faster, and charges twice in a row.
+- **Death:** bursts piece by piece from the tail up.
 
 ## 8. Music & Audio
 
@@ -151,7 +186,7 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 - **Normal waves:** the current scrolling starfield in regular space. Keep it.
 - **Boss waves: the Boss Dimension.** The player is pulled out of space into **rainbow space** with **black islands floating** through it. Built in v0.2:
   - **Switch:** warp jump. Stars streak, the camera pushes in, white flash, then the new dimension. *(draft)*
-  - **A different crazy background per boss type** (decided 2026-12-22): **rainbow** for The Original, **pink and purple lava lamp** for Big Goo (no green, so its puddles stand out), **warped hypno-checkerboard** for the Mothership. They repeat every 3 levels, and all are darkened a little so the action stays readable. *(The looks for bosses 2 and 3 are drafts.)*
+  - **A different crazy background per boss type** (decided 2026-12-22): **rainbow** for The Original, **pink and purple lava lamp** for Big Goo (no green, so its puddles stand out), **warped hypno-checkerboard** for the Mothership, **fiery zigzags** for the Zombipede. They repeat every 4 levels, and all are darkened a little so the action stays readable. *(The looks for bosses 2, 3 and 4 are drafts.)*
   - **Mirror islands** (tested, boss difficulty confirmed as fun 2026-12-24): black floating rocks with shiny edges that **reflect your shots like a mirror**. Bounced shots turn pink, fly slower, and can destroy your ship.
   - **Aliens:** shooting an island makes an alien pop out of the **nearest hole** and come after you. *(Drafts: one hit kills it for 25 points, at most 4 at once, 3s per island, and you don't have to kill them to clear the level.)*
   - **Return:** after the boss and all its barf zombies are beaten, a warp flash brings you back to normal space before the power-up choice. *(draft)*
@@ -169,10 +204,15 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 
 ## 12. Prototype v0.1 Scope
 
-In: Levels 1, 2, 3... (The Original, Big Goo and the Zombie Mothership take turns, getting tougher), regular + armored zombies, barf summon with deepening "bum bum bum", ammo + recharge, lives (max 4), Speed / Multi-shot / Hammer power-ups, power-up choice after each boss, level select with unlocking, local high scores, keyboard + touch.
-Out (for now): The Original's phase 2, armored boss repeats, robot-suit zombie, nuke, extra-life power-up, global leaderboard.
+In: Levels 1, 2, 3... (The Original, Big Goo, the Zombie Mothership and the Zombipede take turns, getting tougher), regular + armored zombies, barf summon with deepening "bum bum bum", ammo + recharge, lives (max 4), Speed / Multi-shot / Hammer power-ups, power-up choice after each boss, level select with unlocking, local high scores, keyboard + touch.
+Out (for now): The Original's phase 2, armored boss repeats, nuke, extra-life power-up, global leaderboard.
 
 ## Open Questions
+
+### From prototype v0.7
+- [ ] **Zombipede:** keep the design? Too hard, too easy?
+- [ ] **Mothership:** hard enough now, or too much?
+- [ ] **Special zombies:** any that feel unfair or boring?
 
 ### From prototype v0.1
 - [x] ~~Hammer vs boss~~ Stays at 25% of the boss's health.

@@ -30,6 +30,14 @@ const FOLDERS: Record<string, Partial<Record<keyof Tuning, Range | null>>> = {
     onScreenMax: [4, 150, 1], squadGapSeconds: [0, 20, 0.5], squadWarnSeconds: [0, 4, 0.1], rushLimit: [1, 60, 1], rushSpeed: [0.5, 2.5, 0.05],
     waitDistance: [100, 600, 10], waitSpeed: [20, 400, 5],
   },
+  'Zombie types': {
+    specialIntroCount: [1, 10, 1], specialTypesMax: [0, 10, 1], specialShareBase: [0, 1, 0.05], specialSharePerLevel: [0, 0.3, 0.01],
+    specialShareMax: [0, 1, 0.05], runnerSpeed: [50, 600, 5], dodgeSpeed: [100, 1000, 10], dodgeCooldown: [0.1, 5, 0.1],
+    lungeRange: [100, 800, 10], lungeSpeed: [200, 1200, 10], lungeShake: [0.1, 2, 0.1], lungeRest: [0, 4, 0.1],
+    thiefSpeed: [50, 500, 10], spitSeconds: [0.5, 10, 0.1], spitSpeed: [50, 600, 10], robotHits: [1, 30, 1], robotSpeed: [20, 300, 5],
+    miniSpeed: [50, 500, 10], blastRadius: [40, 300, 5], screamSeconds: [2, 20, 0.5], frenzySeconds: [0.5, 10, 0.5],
+    shieldHits: [1, 15, 1], shieldSpeed: [20, 300, 5], shieldDoorHits: [1, 50, 1], shieldTurn: [0, 6, 0.1], shieldArc: [10, 180, 5],
+  },
   'Zombie movement': {
     trickyStartLevel: [1, 10, 1], trickyChancePerLevel: [0, 1, 0.05], trickyChanceMax: [0, 1, 0.05],
     barfTrickyChance: [0, 1, 0.05], weaveAmount: [0, 3, 0.1], spiralTightness: [0.1, 2, 0.05],
@@ -39,9 +47,13 @@ const FOLDERS: Record<string, Partial<Record<keyof Tuning, Range | null>>> = {
     gooSplatHurts: null, gooPuddleSeconds: [1, 30, 1], gooPuddleRadius: [30, 160, 2], gooSlow: [0.1, 1, 0.05],
   },
   'Zombie Mothership': {
-    motherHpPct: [10, 300, 5], motherTurretSeconds: [0.3, 6, 0.1], motherCoreDamage: [1, 5, 0.1],
-    beamEverySeconds: [1, 30, 0.5], beamSeconds: [1, 10, 0.5], beamPull: [0, 800, 10], beamHalfAngle: [4, 40, 1],
+    motherHpPct: [10, 300, 5], motherTurretSeconds: [0.3, 6, 0.1], podExtra: [0, 10, 1], motherCoreDamage: [1, 5, 0.1], motherFanAngle: [0, 45, 1], motherDiveSpeed: [100, 1200, 10],
+    beamEverySeconds: [1, 30, 0.5], beamSeconds: [1, 10, 0.5], beamPull: [0, 1.5, 0.05], beamGrip: [0.2, 1, 0.05], beamTurn: [0, 3, 0.05], beamHalfAngle: [4, 40, 1],
     beamBreakHits: [1, 60, 1], podFallSeconds: [0.8, 8, 0.1],
+  },
+  Zombipede: {
+    pedeHpPct: [10, 300, 5], pedeSegments: [3, 30, 1], pedeSpeed: [50, 600, 10], pedeTurn: [0.5, 6, 0.1],
+    pedeSpitSeconds: [0.5, 10, 0.1], pedeChargeSeconds: [1, 20, 0.5], pedeChargeSpeed: [200, 1200, 10], pedeRageSpeed: [1, 3, 0.05],
   },
   'Boss islands': {
     islandCount: [0, 8, 1], islandsReflect: null, mirrorShotsHurt: null, mirrorShotSpeed: [0.2, 1.5, 0.05],
@@ -96,6 +108,7 @@ function build(game: Phaser.Game): GUI {
     'Skip to next wave': () => game.events.emit('cheat', 'wave'),
     'Give power-ups': () => game.events.emit('cheat', 'powerups'),
     'Drop a cheeseburger': () => game.events.emit('cheat', 'cheeseburger'),
+    'Meet every zombie type': () => game.events.emit('cheat', 'parade'),
     'Unlock levels 1–10': () => unlockLevel(10),
     'Clear progress & scores': () => {
       if (confirm('Clear unlocked levels and high scores on this device?')) {

@@ -27,21 +27,22 @@ export class LevelSelectScene extends Phaser.Scene {
     this.info = text(this, WIDTH / 2, 176, '', 22);
 
     const shown = Math.max(5, unlocked + 1);
-    const cols = Math.min(5, shown);
-    const size = 170, gap = 30;
+    const big = shown <= 10;
+    const cols = big ? Math.min(5, shown) : 7;
+    const size = big ? 170 : 134, gap = big ? 30 : 22;
     const startX = WIDTH / 2 - ((cols - 1) * (size + gap)) / 2;
 
     for (let lv = 1; lv <= shown; lv++) {
       const i = lv - 1;
       const x = startX + (i % cols) * (size + gap);
-      const y = 310 + Math.floor(i / cols) * (size + 40);
+      const y = (big ? 310 : 295) + Math.floor(i / cols) * (size + (big ? 40 : 16));
       const open = lv <= unlocked;
       const tile = this.add
         .rectangle(x, y, size, size, open ? 0x1d4a26 : 0x1a1a22, 0.95)
         .setStrokeStyle(4, open ? 0x6fdc6f : 0x444455);
       this.tiles.push(tile);
       text(this, x, y - 30, open ? `${lv}` : '🔒', open ? 64 : 48, open ? '#ffffff' : '#666677');
-      text(this, x, y + 45, open ? bossName(lv) : 'Locked', 18, open ? '#c8e8c8' : '#555566', {
+      text(this, x, y + 45, open ? bossName(lv) : 'Locked', big ? 18 : 16, open ? '#c8e8c8' : '#555566', {
         wordWrap: { width: size - 16 }, align: 'center',
       });
       if (open) {

@@ -43,6 +43,15 @@ const THEMES: Theme[] = [
       return a * b > 0 ? [235, 40, 140] : [30, 70, 210];
     },
   },
+  { // Zombipede: rows of fiery zigzags
+    key: 'dimension-zigzag', shade: 0.5, scale: 2.4, drift: [10, 48],
+    color: (u, v) => {
+      const zig = Math.abs(((u * 4) % 1) * 2 - 1);
+      const n = (v * 6 + zig) % 3;
+      if (n % 1 < 0.1) return [255, 215, 90];
+      return n < 1 ? [225, 85, 20] : n < 2 ? [150, 20, 40] : [70, 15, 60];
+    },
+  },
 ];
 
 const VIGNETTE = 'dimension-vignette';
@@ -126,7 +135,7 @@ export class BossDimension {
     this.layer = scene.add.container(0, 0, items).setDepth(-80).setVisible(false);
   }
 
-  /** Warp from normal space into the dimension for this boss type (0 = The Original, 1 = Big Goo, 2 = Mothership). */
+  /** Warp from normal space into the dimension for this boss type (0 = The Original, 1 = Big Goo, 2 = Mothership, 3 = Zombipede). */
   enter(stars: Stars, bossType: number) {
     if (this.active) return;
     this.active = true;

@@ -1,12 +1,13 @@
-// Which boss guards which level. They take turns: The Original, Big Goo, Zombie Mothership, then around again.
+// Which boss guards which level. They take turns: The Original, Big Goo, Zombie Mothership, Zombipede, then around again.
 
-export type BossKind = 'original' | 'goo' | 'mothership';
+export type BossKind = 'original' | 'goo' | 'mothership' | 'zombipede';
 
-const ORDER: BossKind[] = ['original', 'goo', 'mothership'];
+const ORDER: BossKind[] = ['original', 'goo', 'mothership', 'zombipede'];
 const NAMES: Record<BossKind, string> = {
   original: 'The Original',
   goo: 'Big Goo',
   mothership: 'Zombie Mothership',
+  zombipede: 'Zombipede',
 };
 
 export function bossKind(level: number): BossKind {

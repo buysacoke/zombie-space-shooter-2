@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { OUTLINE, ZOMBIE_ART } from './zombieArt';
 
 // ── Drop-in art ───────────────────────────────────────────────────────────────
 // Any image saved as assets/sprites/<name>.png (or .webp/.jpg) replaces the
@@ -9,6 +10,18 @@ export const SPRITES: Record<string, string> = {
   ship: 'Player ship, nose pointing up',
   zombie: 'Regular zombie (1 hit)',
   'zombie-armored': 'Armored zombie (3 hits)',
+  'zombie-runner': 'Runner: fast and weak',
+  'zombie-dodger': 'Dodger: jumps away from lasers',
+  'zombie-lunger': 'Lunger: shakes, then dashes',
+  'zombie-thief': 'Thief: steals power-ups',
+  'zombie-spitter': 'Spitter: spits goo from far away',
+  'zombie-robot': 'Robot suit: big, slow and tough',
+  'zombie-splitter': 'Splitter: bursts into two mini zombies',
+  'zombie-mini': 'Mini zombie from a Splitter',
+  'zombie-exploder': 'Exploder: blows up when shot',
+  'zombie-screamer': 'Screamer: makes every zombie attack',
+  'zombie-shield': 'Shield zombie (without its door)',
+  'shield-door': 'The door the shield zombie hides behind, seen edge-on, wide',
   alien: 'Alien that pops out of the mirror islands',
   boss: 'Boss 1: The Original — mouth in the lower part of the image',
   'boss-goo': 'Boss 2: Big Goo (your own image replaces the spinning eyes too)',
@@ -17,6 +30,8 @@ export const SPRITES: Record<string, string> = {
   'boss-mothership': 'Boss 3: Zombie Mothership, a wide saucer with its belly hatch at the bottom',
   'boss-mothership-core': 'Zombie Mothership after its armor blows off (glowing core)',
   pod: 'Pod the Mothership drops; hatches into a zombie',
+  'boss-zombipede': 'Boss 4: Zombipede head',
+  'zombipede-segment': 'One piece of the Zombipede body, heading right',
   laser: 'Player laser bolt, pointing up',
   'boss-laser': 'Boss laser blast',
   'powerup-speed': 'Speed power-up icon',
@@ -73,9 +88,6 @@ export const BOSS_MOUTH_Y = 0.42;
 // Drawn at 2× and scaled down for crisp edges.
 
 type G = Phaser.GameObjects.Graphics;
-
-/** Every sprite gets the same thick dark outline. */
-const OUTLINE = 0x0a0f1c;
 
 const DRAW: Record<string, [number, number, (g: G) => void]> = {
   ship: [88, 112, (g) => {
@@ -199,6 +211,8 @@ const DRAW: Record<string, [number, number, (g: G) => void]> = {
   }],
 
   hammer: [96, 96, (g) => drawHammer(g, 48, 48, 1.2)],
+
+  ...ZOMBIE_ART,
 };
 
 /** The hypno look: two arms, purple and pink, winding out from the center. */

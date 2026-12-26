@@ -28,6 +28,16 @@ export const SOUNDS: Record<string, string> = {
   'sfx-goo-lob': 'Big Goo throws a blob',
   'sfx-goo-splat': 'Goo lands and makes a puddle',
   'sfx-goo-split': 'Big Goo splits in two',
+  'sfx-dodge': 'Dodger jumps aside',
+  'sfx-lunge': 'Lunger dashes',
+  'sfx-steal': 'Thief grabs a power-up',
+  'sfx-spit': 'Spitter or Zombipede spits goo',
+  'sfx-explode': 'Exploder blows up',
+  'sfx-scream': 'Screamer screams',
+  'sfx-block': 'Laser hits the shield zombie\'s door',
+  'sfx-suit-break': 'Robot suit breaks open',
+  'sfx-pede-charge': 'Zombipede is about to charge',
+  'sfx-pede-pop': 'A piece of the Zombipede bursts',
   'sfx-squad': 'Warning: a squad is about to arrive from the top or bottom',
   'sfx-hypno': 'Hypno Ring switches on',
   'sfx-hypno-crash': 'Hypnotized zombie crashes and explodes',
@@ -286,6 +296,34 @@ const SYNTH: Record<string, (s: Synth, rate: number) => void> = {
     s.tone(420, 0.35, 'sawtooth', 0.14, 0, 70);
     s.tone(90, 0.3, 'square', 0.12, 0.3, 340);
     s.tone(110, 0.3, 'square', 0.12, 0.42, 420);
+  },
+  'sfx-dodge': (s) => s.tone(500, 0.1, 'sine', 0.14, 0, 1300),
+  'sfx-lunge': (s) => {
+    s.noise(0.3, 0.2, 500, 0, 3000);
+    s.tone(140, 0.3, 'sawtooth', 0.12, 0, 480);
+  },
+  'sfx-steal': (s) => [900, 700, 500, 350].forEach((f, i) => s.tone(f, 0.08, 'square', 0.09, i * 0.06)),
+  'sfx-spit': (s) => {
+    s.noise(0.1, 0.18, 1800, 0, 500);
+    s.tone(420, 0.14, 'sine', 0.16, 0, 160);
+  },
+  'sfx-explode': (s) => {
+    s.noise(0.6, 0.5, 1800, 0, 70);
+    s.tone(130, 0.5, 'sine', 0.45, 0, 35);
+  },
+  'sfx-scream': (s) => {
+    s.tone(900, 0.9, 'sawtooth', 0.12, 0, 1500);
+    s.tone(930, 0.9, 'square', 0.07, 0.03, 1420);
+  },
+  'sfx-block': (s) => s.tone(1500, 0.07, 'triangle', 0.16, 0, 800),
+  'sfx-suit-break': (s) => {
+    s.noise(0.4, 0.4, 4000, 0, 300);
+    s.tone(700, 0.3, 'square', 0.1, 0, 90);
+  },
+  'sfx-pede-charge': (s) => [0, 0.12, 0.24, 0.36, 0.48].forEach((t, i) => s.tone(180 + i * 70, 0.1, 'sawtooth', 0.14, t)),
+  'sfx-pede-pop': (s) => {
+    s.noise(0.18, 0.3, 1600, 0, 200);
+    s.tone(320, 0.15, 'square', 0.09, 0, 80);
   },
   'sfx-squad': (s) => [0, 0.22, 0.44].forEach((t) => s.tone(620, 0.12, 'square', 0.08, t, 480)),
   'sfx-hypno': (s) => {
