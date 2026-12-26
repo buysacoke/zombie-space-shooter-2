@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { audio } from '../audio';
-import { HEIGHT, WIDTH } from '../config';
+import { HEIGHT, PHONE, WIDTH } from '../config';
 import { ONLINE_SCORES, fetchTopScores, submitScore } from '../leaderboard';
 import { getHighScores, type HighScore } from '../save';
 import { Starfield, button, setupCamera, text } from '../ui';
@@ -8,6 +8,9 @@ import { Starfield, button, setupCamera, text } from '../ui';
 interface Data {
   highlight?: number;   // row to flash on this device's list
   submit?: HighScore;   // score from the run that just ended
+  // Kept when the phone is turned, which lays this screen out again
+  sent?: Promise<number>; // so the score is never sent twice
+  world?: boolean;        // which list was showing
 }
 
 export class HighScoresScene extends Phaser.Scene {
@@ -21,35 +24,38 @@ export class HighScoresScene extends Phaser.Scene {
   }
 
   create(data: Data) {
-    setupCamera(this);
+    setupCamera(this, false, true);
+    const upright = HEIGHT > WIDTH;
     this.stars = new Starfield(this, this.textures.exists('background'));
     audio.playMusic('music-menu');
 
-    text(this, WIDTH / 2, 80, 'HIGH SCORES', 56, '#ffd84a');
-    this.subtitle = text(this, WIDTH / 2, 128, '', 16, '#8899aa');
+    text(this, WIDTH / 2, upright ? 180 : PHONE ? 56 : 80, 'HIGH SCORES', 56, '#ffd84a');
+    this.subtitle = text(this, WIDTH / 2, upright ? 260 : PHONE ? 110 : 128, '', 16, '#8899aa', upright ? { align: 'center', wordWrap: { width: WIDTH - 60 } } : {});
     this.list = this.add.container(0, 0);
 
-    let submitted: Promise<number> | null = null;
-    if (data.submit && ONLINE_SCORES) {
-      submitted = submitScore(data.submit);
-      submitted.catch((e) => console.warn(e));
+    if (data.submit && ONLINE_SCORES && !data.sent) {
+      data.sent = submitScore(data.submit);
+      data.sent.catch((e) => console.warn(e));
     }
+    const submitted = data.sent ?? null;
 
-    const y = HEIGHT - 70;
-    button(this, WIDTH / 2 - 330, y, 'PLAY', () => this.scene.start('LevelSelect'), 300, 56);
-    const toggle = button(this, WIDTH / 2, y, '', () => show(!global), 300, 56, 0x44506a);
-    button(this, WIDTH / 2 + 330, y, 'MENU', () => this.scene.start('Title'), 300, 56, 0x44506a);
+    const y = HEIGHT - (PHONE ? 58 : 70), h = PHONE ? 78 : 56;
+    // Side by side, or on top of each other when upright
+    const at = (i: number): [number, number] => upright ? [WIDTH / 2, HEIGHT - 236 + i * 94] : [WIDTH / 2 + i * 330, y];
+    button(this, ...at(-1), 'PLAY', () => this.scene.start('LevelSelect'), 300, h);
+    const toggle = button(this, ...at(0), '', () => show(!global), 300, h, 0x44506a);
+    button(this, ...at(1), 'MENU', () => this.scene.start('Title'), 300, h, 0x44506a);
     this.input.keyboard!.once('keydown-ENTER', () => this.scene.start('LevelSelect'));
 
     let global = false;
     const show = (g: boolean) => {
-      global = g;
+      global = data.world = g;
       (toggle.list[1] as Phaser.GameObjects.Text).setText(g ? 'THIS DEVICE' : 'WORLD');
       if (g) void this.showGlobal(submitted);
       else this.showLocal(data.highlight);
     };
     // A local test run goes on this device's list; everything else opens the world list.
-    show(ONLINE_SCORES || !data.submit);
+    show(data.world ?? (ONLINE_SCORES || !data.submit));
   }
 
   private showLocal(highlight?: number, note = 'Scores from this device, for runs that start at level 1') {
@@ -89,22 +95,45 @@ export class HighScoresScene extends Phaser.Scene {
     this.list.removeAll(true);
     if (scores.length === 0) this.list.add(text(this, WIDTH / 2, 330, 'No scores yet. Go shoot some zombies!', 26, '#aabbcc'));
 
+    if (HEIGHT > WIDTH) {
+      // Upright there's no room for the version and date
+      const step = Math.min(70, (HEIGHT - 760) / 10);
+      scores.forEach((s, i) => {
+        const y = 350 + i * step, color = i === highlight ? '#ffd84a' : '#ffffff';
+        const row = [
+          text(this, 90, y, `${i + 1}.`, 26, color).setOrigin(1, 0.5),
+          fitName(text(this, 112, y, s.name, 26, color).setOrigin(0, 0.5), 400),
+          text(this, 690, y, `${s.score}`, 26, color).setOrigin(1, 0.5),
+          text(this, 712, y, `LV ${s.level}`, 22, '#9fcf9f').setOrigin(0, 0.5),
+        ];
+        this.list.add(row);
+        if (i === highlight) this.tweens.add({ targets: row, alpha: 0.35, duration: 350, yoyo: true, repeat: -1 });
+      });
+      if (highlight === 0) {
+        this.subtitle.setText('');
+        this.list.add(text(this, WIDTH / 2, 260, '🏆 NEW HIGH SCORE! 🏆', 30, '#ffd84a'));
+      }
+      return;
+    }
+
+    const x0 = PHONE ? (WIDTH - 1440) / 2 + 40 : 0;
     scores.forEach((s, i) => {
-      const y = 190 + i * 42;
+      const y = PHONE ? 158 + i * 45 : 190 + i * 42;
       const color = i === highlight ? '#ffd84a' : '#ffffff';
       const row = [
-        text(this, 250, y, `${i + 1}.`, 26, color).setOrigin(1, 0.5),
-        fitName(text(this, 275, y, s.name, 26, color).setOrigin(0, 0.5), 420),
-        text(this, 860, y, `${s.score}`, 26, color).setOrigin(1, 0.5),
-        text(this, 900, y, `LV ${s.level}`, 22, '#9fcf9f').setOrigin(0, 0.5),
-        text(this, 1000, y, s.version ? `v${s.version}` : '', 18, '#7fa8ff').setOrigin(0, 0.5),
-        text(this, 1080, y, s.date, 18, '#8899aa').setOrigin(0, 0.5),
+        text(this, x0 + 250, y, `${i + 1}.`, 26, color).setOrigin(1, 0.5),
+        fitName(text(this, x0 + 275, y, s.name, 26, color).setOrigin(0, 0.5), 420),
+        text(this, x0 + 860, y, `${s.score}`, 26, color).setOrigin(1, 0.5),
+        text(this, x0 + 900, y, `LV ${s.level}`, 22, '#9fcf9f').setOrigin(0, 0.5),
+        text(this, x0 + (PHONE ? 1010 : 1000), y, s.version ? `v${s.version}` : '', 18, '#7fa8ff').setOrigin(0, 0.5),
+        text(this, x0 + (PHONE ? 1125 : 1080), y, s.date, 18, '#8899aa').setOrigin(0, 0.5),
       ];
       this.list.add(row);
       if (i === highlight) this.tweens.add({ targets: row, alpha: 0.35, duration: 350, yoyo: true, repeat: -1 });
     });
 
-    if (highlight === 0) this.list.add(text(this, WIDTH / 2, 625, '🏆 NEW HIGH SCORE! 🏆', 30, '#ffd84a'));
+    if (highlight === 0 && PHONE) this.subtitle.setText(''); // no room below the list
+    if (highlight === 0) this.list.add(text(this, WIDTH / 2, PHONE ? 110 : 625, '🏆 NEW HIGH SCORE! 🏆', 30, '#ffd84a'));
   }
 
   update(_t: number, delta: number) {

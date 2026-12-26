@@ -7,18 +7,62 @@ import { version } from '../package.json';
 /** Shown on the title screen and saved with every score. Bumped on each commit by .githooks/pre-commit. */
 export const VERSION = version.replace(/\.0$/, '');
 
-export const WIDTH = 1280;
-export const HEIGHT = 800;
-
 /** Tuning panel + cheats exist only in the local dev build. The online build always plays with DEFAULTS. */
-/**
- * Real pixels drawn per game pixel. The game's coordinates are always WIDTH×HEIGHT, but the canvas has
- * enough pixels to fill this screen, so nothing looks stretched on a Retina display (3 = limit, to keep it fast).
- */
-const longSide = Math.max(screen.width, screen.height), shortSide = Math.min(screen.width, screen.height);
-export const RES = Math.min(3, Math.max(1, Math.min(longSide / WIDTH, shortSide / HEIGHT) * (window.devicePixelRatio || 1)));
-
 export const TUNABLE = import.meta.env.DEV;
+
+const longSide = Math.max(screen.width, screen.height), shortSide = Math.min(screen.width, screen.height);
+const touchScreen = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+/** Phones get their own field shape, bigger text and bigger buttons. In the dev build, add ?phone to the URL to try it on a computer. */
+export const PHONE = (touchScreen && shortSide < 500) || (TUNABLE && new URLSearchParams(location.search).has('phone'));
+
+/** Real pixels per CSS pixel (3 = limit, to keep it fast). */
+const DPR = Math.min(3, window.devicePixelRatio || 1);
+
+// These are "let" because a phone's change: they follow the shape of its screen (see fitPhone). Always read them
+// live, never copy them into a constant at the top of a file.
+
+/** The screen, in the units that menus, scores and buttons are laid out in. */
+export let WIDTH = 1280;
+export let HEIGHT = 800;
+/** The playing field: where the ship, zombies and bosses live. Smaller than the screen on phones, so it's shown bigger. */
+export let FIELD_W = WIDTH;
+export let FIELD_H = HEIGHT;
+/** How much bigger the field is drawn than the menus and buttons. */
+export let ZOOM = 1;
+/** Real pixels drawn per screen unit: enough to fill this screen, so nothing looks stretched on a Retina display. */
+export let RES = Math.min(3, Math.max(1, Math.min(longSide / WIDTH, shortSide / HEIGHT) * (window.devicePixelRatio || 1)));
+
+/** Room to fly on a phone. The Mac's field is 1,024,000. */
+const PHONE_AREA = 655000;
+
+/** Fits the game to a phone's visible area (in CSS pixels), edge to edge. Returns false if nothing changed. */
+export function fitPhone(w: number, h: number) {
+  if (h > w) { // upright: only for typing a name and the high scores
+    const tall = Math.round((840 * h) / w);
+    if (WIDTH === 840 && HEIGHT === tall) return false;
+    WIDTH = 840;
+    HEIGHT = tall;
+    RES = (w * DPR) / WIDTH;
+    return true;
+  }
+  const shape = Math.min(3, w / h);
+  const width = Math.round(Math.max(1440, 710 * shape)), height = Math.round(width / shape);
+  const res = (h * DPR) / height;
+  if (width === WIDTH && height === HEIGHT && Math.abs(res - RES) < 0.01) return false;
+  WIDTH = width;
+  HEIGHT = height;
+  RES = res;
+  // The same room on every phone, but never too flat to dodge in
+  FIELD_H = Math.min(600, Math.max(530, Math.sqrt(PHONE_AREA / shape)));
+  ZOOM = HEIGHT / FIELD_H;
+  FIELD_W = WIDTH / ZOOM;
+  return true;
+}
+if (PHONE) fitPhone(longSide, shortSide); // a first guess; refined as soon as the phone is sideways
+
+/** Share of a phone's width at each end that its camera cutout can cover, whichever way it's turned. */
+export const CUTOUT = 0.063;
 
 export const DEFAULTS = {
   // Ship
@@ -202,6 +246,38 @@ export const DEFAULTS = {
   showHitboxes: false,
 };
 
+// Phones show a smaller field, bigger. Fewer, slower enemies keep it about as hard as on a Mac (checked with a test robot).
+if (PHONE) {
+  const slower = 0.87;
+  for (const k of ['zombieSpeed', 'zombieAggroSpeed', 'waitSpeed', 'runnerSpeed', 'dodgeSpeed', 'lungeSpeed', 'thiefSpeed', 'spitSpeed',
+    'robotSpeed', 'miniSpeed', 'shieldSpeed', 'alienSpeed', 'bossLaserSpeed', 'motherDiveSpeed',
+    'pedeSpeed', 'pedeChargeSpeed'] as const) DEFAULTS[k] = Math.round(DEFAULTS[k] * slower);
+  Object.assign(DEFAULTS, {
+    shipSpeed: 380,
+    onScreenBase: 8,
+    onScreenPerLevel: 1.5,
+    onScreenMax: 16,
+    rushLimit: 6,
+    waitDistance: 240,
+    zombieAggroDist: 160,
+    spawnSafeRadius: 180,
+    lungeRange: 280,
+    islandCount: 4,
+    // The bosses that chase you need the most help: there's less room to back away
+    bossBaseSpeed: 40,
+    bossSpeedPerLevel: 17,
+    bossLaserInterval: 2.4,
+    bossBaseHp: 66,
+    gooHpPct: 80,
+    motherHpPct: 300,
+    pedeHpPct: 195,
+    barfMinSeconds: 20,
+    gooLobSeconds: 2.9,
+    gooPuddleSeconds: 5,
+    gooPuddleRadius: 56,
+  } satisfies Partial<typeof DEFAULTS>);
+}
+
 export type Tuning = typeof DEFAULTS;
 
 const STORAGE_KEY = 'zss2.tuning';
@@ -246,8 +322,9 @@ export const SIZES = {
   shipH: 56,
   shipHitR: 14,
   zombieR: 22,
-  bossBaseR: 65,
-  bossMaxR: 90,
+  // On phones bosses grow less than everything else, to leave room to dodge
+  bossBaseR: PHONE ? 58 : 65,
+  bossMaxR: PHONE ? 81 : 90,
   pickupR: 20,
   laserW: 4,
   laserH: 20,

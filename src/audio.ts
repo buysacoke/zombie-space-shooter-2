@@ -74,6 +74,18 @@ class AudioManager {
 
   muted = false;
 
+  constructor() {
+    // Silent whenever the game isn't on screen. Browsers slow a hidden page down, so its music would crawl along
+    let wasOn = false;
+    document.addEventListener('visibilitychange', () => {
+      if (!this.ctx) return;
+      if (document.hidden) {
+        wasOn = this.ctx.state !== 'suspended'; // Safari may have interrupted it already
+        void this.ctx.suspend();
+      } else if (wasOn) void this.ctx.resume();
+    });
+  }
+
   private ensure(): AudioContext {
     if (!this.ctx) {
       this.ctx = new AudioContext();
@@ -126,6 +138,7 @@ class AudioManager {
 
   /** Play a sound effect. minGap (seconds) throttles rapid repeats. */
   play(name: string, opts: PlayOpts = {}, minGap = 0) {
+    if (document.hidden) return; // or it would all play at once on coming back
     const ctx = this.ensure();
     const now = ctx.currentTime;
     if (minGap > 0) {

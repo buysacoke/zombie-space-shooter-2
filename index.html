@@ -5,11 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Zombie Shooter 2" />
+    <meta name="theme-color" content="#05060d" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <link rel="icon" href="./icon-180.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <title>Zombie Space Shooter 2</title>
     <style>
-      html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #05060d; overflow: hidden; }
       body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-      #game { width: 100%; height: 100%; }
+      #game { width: 100%; height: 100%; height: 100dvh; /* dvh leaves out Safari's toolbar */ }
+      #rotate { display: none; }
+      @media (orientation: portrait) {
+        .phone:not(.upright-ok) #rotate {
+          position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center;
+          gap: 28px; padding: 24px; background: #05060d; color: #8dff5a; text-align: center;
+          font: 18px/1.7 'Press Start 2P', monospace;
+        }
+        .phone #rotate small { font-size: 11px; color: #aabbcc; }
+        .phone #rotate i { width: 52px; height: 92px; border: 5px solid #8dff5a; border-radius: 12px; animation: turn 2.4s ease-in-out infinite; }
+        .phone:not(.upright-ok) #name-entry { visibility: hidden; }
+      }
+      @keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
       #name-entry {
         position: fixed; transform: translate(-50%, -50%); box-sizing: border-box; /* placed by GameOverScene */
         display: none; font: 16px 'Press Start 2P', monospace; text-align: center;
@@ -21,7 +38,8 @@
   </head>
   <body>
     <div id="game"></div>
-    <input id="name-entry" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="YOUR NAME" />
+    <div id="rotate"><i></i><div>TURN YOUR<br />PHONE SIDEWAYS</div><small>Not turning? Switch off the rotation lock in Control Center.</small></div>
+    <input id="name-entry" enterkeyhint="done" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="YOUR NAME" />
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

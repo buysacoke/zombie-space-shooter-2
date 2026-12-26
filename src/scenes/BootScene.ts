@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { SPRITE_URLS, makePlaceholders } from '../assets';
 import { audio } from '../audio';
 import { HEIGHT, WIDTH } from '../config';
+import { paintAhead } from '../game/dimension';
 import { setupCamera, text } from '../ui';
 
 export class BootScene extends Phaser.Scene {
@@ -18,6 +19,7 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     makePlaceholders(this);
+    paintAhead(this.textures);
     audio.loadAll().finally(() => this.scene.start('Title'));
   }
 }

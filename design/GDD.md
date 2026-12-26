@@ -196,7 +196,7 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 
 ## 11. Tech & Art Pipeline
 
-- **Engine:** Phaser 4 + TypeScript + Vite, runs in the browser (MacBook + iPad).
+- **Engine:** Phaser 4 + TypeScript + Vite, runs in the browser (MacBook + iPad + phones).
 - **Art:** drawn in code (`src/assets.ts`, `src/game/dimension.ts`), in the retro arcade style (§10). The earlier ChatGPT → Meshy/Tripo → Blender plan is dropped.
 - **Sound:** Suno (music), ElevenLabs (effects), or free jsfxr/Pixabay. Prompts: `design/sound-prompts.md`.
 - **Drop-in assets:** any file in `assets/sprites/` or `assets/audio/` with the right name replaces the placeholder (see `assets/README.md`).
@@ -249,6 +249,7 @@ Out (for now): The Original's phase 2, armored boss repeats, nuke, extra-life po
 ### Round 4 (leaderboard & platform)
 - [x] ~~Name entry~~ Free text, no filter for now.
 - [x] ~~Leaderboard: overall only, or per level too?~~ World board for runs from level 1; practice bests per level on your device.
-- [ ] Platforms: MacBook keyboard + iPad touch (like ZSS1)? Phones?
+- [x] ~~Platforms~~ MacBook keyboard, iPad touch, and phones (iPhone first).
+- [ ] Phone version (**draft**, try it on a real iPhone): played sideways, filling the whole screen (you can turn the phone upright to type your name and see the high scores), with everything about a third bigger than a plain shrunk-down Mac screen. To make up for the smaller field, phones get fewer zombies on screen at once (same total per wave), slower enemies, and bosses with less health. A test robot dies about as often on both, so phone scores go on the same world board. OK, or should phones get their own board?
 - [x] ~~Hosting~~ GitHub Pages at buysacoke.com/zombie-space-shooter-2 (`npm run deploy`).
 - [x] ~~Tech~~ Phaser 4.

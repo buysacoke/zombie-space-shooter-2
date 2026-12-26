@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ART } from '../assets';
-import { HEIGHT, RES, T, WIDTH } from '../config';
+import { FIELD_H, FIELD_W, RES, T, ZOOM } from '../config';
 
 // ── The Boss Dimensions ───────────────────────────────────────────────────────
 // Boss waves pull the player out of normal space into another dimension, with a
@@ -105,25 +105,25 @@ export class BossDimension {
     const items: Phaser.GameObjects.GameObject[] = [];
 
     if (scene.textures.exists('background-boss')) {
-      const bg = scene.add.image(WIDTH / 2, HEIGHT / 2, 'background-boss');
-      bg.setScale(Math.max(WIDTH / bg.width, HEIGHT / bg.height));
+      const bg = scene.add.image(FIELD_W / 2, FIELD_H / 2, 'background-boss');
+      bg.setScale(Math.max(FIELD_W / bg.width, FIELD_H / bg.height));
       items.push(bg);
     } else {
-      this.back = scene.add.tileSprite(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, this.theme.key);
+      this.back = scene.add.tileSprite(FIELD_W / 2, FIELD_H / 2, FIELD_W, FIELD_H, this.theme.key);
       // A second, bigger copy drifting the other way makes the colors swirl.
-      this.swirl = scene.add.tileSprite(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, this.theme.key)
+      this.swirl = scene.add.tileSprite(FIELD_W / 2, FIELD_H / 2, FIELD_W, FIELD_H, this.theme.key)
         .setAlpha(0.35).setBlendMode(Phaser.BlendModes.ADD);
       items.push(this.back, this.swirl);
     }
-    this.shade = scene.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x000000);
+    this.shade = scene.add.rectangle(FIELD_W / 2, FIELD_H / 2, FIELD_W, FIELD_H, 0x000000);
     items.push(this.shade);
 
     for (let i = 0; i < 40; i++) {
-      const s = scene.add.image(Math.random() * WIDTH, Math.random() * HEIGHT, 'star').setAlpha(0.8);
+      const s = scene.add.image(Math.random() * FIELD_W, Math.random() * FIELD_H, 'star').setAlpha(0.8);
       scene.tweens.add({ targets: s, alpha: 0.1, duration: 400 + Math.random() * 900, yoyo: true, repeat: -1, delay: Math.random() * 1000 });
       items.push(s);
     }
-    items.push(scene.add.image(WIDTH / 2, HEIGHT / 2, VIGNETTE));
+    items.push(scene.add.image(FIELD_W / 2, FIELD_H / 2, VIGNETTE).setDisplaySize(FIELD_W, FIELD_H));
 
     const custom = scene.textures.exists('boss-island');
     for (let i = 0; i < MAX_ISLANDS; i++) {
@@ -148,10 +148,10 @@ export class BossDimension {
 
     const cam = this.scene.cameras.main;
     stars.streak(true);
-    cam.zoomTo(RES * 1.06, 450, 'Sine.easeIn');
+    cam.zoomTo(RES * ZOOM * 1.06, 450, 'Sine.easeIn');
     this.scene.time.delayedCall(450, () => {
       cam.flash(450, 255, 255, 255);
-      cam.zoomTo(RES, 350, 'Back.easeOut');
+      cam.zoomTo(RES * ZOOM, 350, 'Back.easeOut');
       stars.streak(false);
       stars.setAlpha(0);
       this.layer.setVisible(true);
@@ -176,8 +176,8 @@ export class BossDimension {
       const depth = n > 1 ? i / (n - 1) : 1;
       isl.img.setVisible(i < n);
       isl.img.setDisplaySize(130 + depth * 130, (130 + depth * 130) * (ISLAND_H / ISLAND_W));
-      isl.img.x = 90 + ((x0 + i * 0.618) % 1) * (WIDTH - 180); // golden ratio keeps them spread out
-      isl.y = ((i + 0.5) / Math.max(1, n)) * HEIGHT;
+      isl.img.x = 90 + ((x0 + i * 0.618) % 1) * (FIELD_W - 180); // golden ratio keeps them spread out
+      isl.y = ((i + 0.5) / Math.max(1, n)) * FIELD_H;
       isl.speed = 10 + depth * 18;
       isl.cooldown = 0;
       isl.poly = [];
@@ -201,9 +201,9 @@ export class BossDimension {
       isl.cooldown -= dt;
       isl.y += isl.speed * dt;
       const h = isl.img.displayHeight;
-      if (isl.y > HEIGHT + h) {
+      if (isl.y > FIELD_H + h) {
         isl.y = -h;
-        isl.img.x = 90 + Math.random() * (WIDTH - 180);
+        isl.img.x = 90 + Math.random() * (FIELD_W - 180);
       }
       isl.img.y = isl.y + Math.sin(this.t * 0.8 + isl.phase) * 6;
       isl.img.angle = Math.sin(this.t * 0.5 + isl.phase) * isl.spin;
@@ -283,28 +283,55 @@ function islandShape(seed: number): Pt[] {
 
 const SHAPES = Array.from({ length: ISLAND_KINDS }, (_, i) => islandShape(i));
 
-function makeTextures(scene: Phaser.Scene) {
+/** Paints the backdrops a few rows at a time: over a million dots, which froze a phone for a second when done in one go. */
+function* paintBackdrops(textures: Phaser.Textures.TextureManager) {
+  const n = 256 * ART;
   for (const th of THEMES) {
-    if (scene.textures.exists(th.key)) continue;
-    const n = 256 * ART;
-    const tex = scene.textures.createCanvas(th.key, n, n)!;
-    const ctx = tex.getContext();
-    const img = ctx.createImageData(n, n);
+    const img = new ImageData(n, n);
+    let i = 0;
     for (let y = 0; y < n; y++) {
-      for (let x = 0; x < n; x++) img.data.set([...th.color(x / n, y / n), 255], (y * n + x) * 4);
+      for (let x = 0; x < n; x++) {
+        const c = th.color(x / n, y / n);
+        img.data[i++] = c[0];
+        img.data[i++] = c[1];
+        img.data[i++] = c[2];
+        img.data[i++] = 255;
+      }
+      if (y % 8 === 7) yield;
     }
-    ctx.putImageData(img, 0, 0);
+    const tex = textures.createCanvas(th.key, n, n)!;
+    tex.getContext().putImageData(img, 0, 0);
     tex.refresh();
+    yield;
   }
+}
+
+let painting: Generator | null = null;
+
+/** Paints the backdrops in the background while the menus are open, so the first level starts without a pause. */
+export function paintAhead(textures: Phaser.Textures.TextureManager) {
+  painting ??= paintBackdrops(textures);
+  const work = () => {
+    const until = performance.now() + 4;
+    while (performance.now() < until) if (painting!.next().done) return;
+    setTimeout(work, 12);
+  };
+  setTimeout(work, 200);
+}
+
+function makeTextures(scene: Phaser.Scene) {
+  // Finish whatever paintAhead hasn't got to yet
+  painting ??= paintBackdrops(scene.textures);
+  while (!painting.next().done);
 
   if (!scene.textures.exists(VIGNETTE)) {
-    const tex = scene.textures.createCanvas(VIGNETTE, WIDTH, HEIGHT)!;
+    const tex = scene.textures.createCanvas(VIGNETTE, FIELD_W, FIELD_H)!;
     const ctx = tex.getContext();
-    const grd = ctx.createRadialGradient(WIDTH / 2, HEIGHT / 2, HEIGHT * 0.35, WIDTH / 2, HEIGHT / 2, WIDTH * 0.62);
+    const grd = ctx.createRadialGradient(FIELD_W / 2, FIELD_H / 2, FIELD_H * 0.35, FIELD_W / 2, FIELD_H / 2, FIELD_W * 0.62);
     grd.addColorStop(0, 'rgba(0,0,0,0)');
     grd.addColorStop(1, 'rgba(0,0,0,0.75)');
     ctx.fillStyle = grd;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.fillRect(0, 0, FIELD_W, FIELD_H);
     tex.refresh();
   }
 
@@ -328,6 +355,10 @@ function makeTextures(scene: Phaser.Scene) {
 }
 
 function hsl(h: number, s: number, l: number): [number, number, number] {
-  const c = Phaser.Display.Color.HSLToColor(((h % 1) + 1) % 1, s, l) as Phaser.Display.Color;
-  return [c.red, c.green, c.blue];
+  const a = s * Math.min(l, 1 - l);
+  const part = (n: number) => {
+    const k = (n + (((h % 1) + 1) % 1) * 12) % 12;
+    return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+  };
+  return [part(0), part(8), part(4)];
 }

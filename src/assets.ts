@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { RES } from './config';
+import { PHONE, RES } from './config';
 import { OUTLINE, ZOMBIE_ART } from './zombieArt';
 
 // ── Drop-in art ───────────────────────────────────────────────────────────────
@@ -89,7 +89,7 @@ export const BOSS_MOUTH_Y = 0.42;
 // ── Placeholder art ───────────────────────────────────────────────────────────
 // Drawn bigger than shown for crisp edges, and with twice the detail on sharp screens.
 // So never set an image's scale directly: use fit(), or work from its width.
-export const ART = RES > 1.4 ? 2 : 1;
+export const ART = PHONE || RES > 1.4 ? 2 : 1;
 
 type G = Phaser.GameObjects.Graphics;
 
