@@ -25,6 +25,9 @@ Zombie Space Shooter 2: sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-spa
 - `src/game/bosses.ts`: which boss guards which level, and their names. GameScene supports several bosses at once (`bosses`), used when Big Goo splits.
 - `src/game/dimension.ts`: the boss dimensions (one theme per boss type, warp in/out) and the mirror islands' shapes and hit tests. Bouncing shots and aliens are in GameScene.
 - `src/leaderboard.ts`: global scores in Supabase (rules in `supabase/setup.sql`). The dev build reads the board but never sends scores. Bump `SEASON` to start a fresh board (the lists on each device follow it too). Only runs that start at level 1 are submitted; later starts are practice (`startLevel` in GameScene, bests in `save.ts`).
+- **Resolution:** game coordinates are always 1280×800 (`WIDTH`×`HEIGHT`), but the canvas is `RES` times bigger to match the screen. Every scene calls `setupCamera(this)` first, and pointer positions must use `worldX/worldY`. Sprites are drawn at `ART`× detail, so size them with `fit()` or `setDisplaySize`, never a fixed `setScale`.
+- `src/scenes/BossFightScene.ts`: pick any boss to fight. **Dev build only**, saves and unlocks nothing.
+- `src/freezeLog.ts` + `scripts/freeze-log.mjs`: **dev build only**. Any freeze over 0.3s is written to `freeze-log.txt` (not in git) with what the game was doing. Read it when someone reports freezing. Close test copies of the game when done: each one draws at full resolution.
 - `src/game/touch.ts`: iPad controls. `src/save.ts`: unlocked level + local high scores.
 
 ## Working Rules

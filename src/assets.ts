@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { RES } from './config';
 import { OUTLINE, ZOMBIE_ART } from './zombieArt';
 
 // ── Drop-in art ───────────────────────────────────────────────────────────────
@@ -32,6 +33,7 @@ export const SPRITES: Record<string, string> = {
   pod: 'Pod the Mothership drops; hatches into a zombie',
   'boss-zombipede': 'Boss 4: Zombipede head',
   'zombipede-segment': 'One piece of the Zombipede body, heading right',
+  missile: 'Homing missile, pointing up',
   laser: 'Player laser bolt, pointing up',
   'boss-laser': 'Boss laser blast',
   'powerup-speed': 'Speed power-up icon',
@@ -85,7 +87,9 @@ export const altFrame = (key: string) => (SPRITE_URLS[key] ? key : `${key}-b`);
 export const BOSS_MOUTH_Y = 0.42;
 
 // ── Placeholder art ───────────────────────────────────────────────────────────
-// Drawn at 2× and scaled down for crisp edges.
+// Drawn bigger than shown for crisp edges, and with twice the detail on sharp screens.
+// So never set an image's scale directly: use fit(), or work from its width.
+export const ART = RES > 1.4 ? 2 : 1;
 
 type G = Phaser.GameObjects.Graphics;
 
@@ -158,6 +162,15 @@ const DRAW: Record<string, [number, number, (g: G) => void]> = {
   laser: [8, 40, (g) => {
     g.fillStyle(0x66ffcc, 0.35).fillRect(0, 0, 8, 40);
     g.fillStyle(0xd8fff2).fillRect(2, 0, 4, 40);
+  }],
+
+  missile: [28, 52, (g) => {
+    g.fillStyle(0xffb02e, 0.9).fillTriangle(9, 40, 19, 40, 14, 52);
+    g.fillStyle(OUTLINE).fillEllipse(14, 22, 20, 42).fillTriangle(0, 42, 14, 24, 28, 42);
+    g.fillStyle(0xff4f6a).fillTriangle(3, 40, 14, 27, 25, 40);
+    g.fillStyle(0xf2f6ff).fillEllipse(14, 22, 13, 35);
+    g.fillStyle(0xff4f6a).fillEllipse(14, 10, 10, 12);
+    g.fillStyle(0x66ffcc).fillCircle(14, 22, 4);
   }],
 
   'boss-laser': [28, 28, (g) => {
@@ -392,9 +405,9 @@ function drawAlien(g: G, open: boolean) {
 export function makePlaceholders(scene: Phaser.Scene) {
   for (const [key, [w, h, draw]] of Object.entries(DRAW)) {
     if (scene.textures.exists(key)) continue;
-    const g = scene.add.graphics();
+    const g = scene.add.graphics().setScale(ART);
     draw(g);
-    g.generateTexture(key, w, h);
+    g.generateTexture(key, w * ART, h * ART);
     g.destroy();
   }
 

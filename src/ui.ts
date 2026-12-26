@@ -1,9 +1,18 @@
 import Phaser from 'phaser';
-import { HEIGHT, WIDTH } from './config';
+import { HEIGHT, RES, WIDTH } from './config';
 
 export const FONT = '"Press Start 2P", monospace';
 /** The arcade font is much wider than a normal one, so sizes are scaled down to take up about the same room. */
 const FONT_SCALE = 0.62;
+
+/** Every scene calls this first: the canvas has RES real pixels per game pixel, so the camera zooms in to match. */
+export function setupCamera(scene: Phaser.Scene) {
+  const cam = scene.cameras.main;
+  cam.setZoom(RES).centerOn(WIDTH / 2, HEIGHT / 2);
+  // Phaser multiplies a shake by the canvas size and the zoom; undo that so it feels the same on every screen
+  const shake = cam.shake.bind(cam);
+  cam.shake = (duration, intensity = 0.05, ...rest) => shake(duration, (intensity as number) / (RES * RES), ...rest);
+}
 
 export function text(
   scene: Phaser.Scene,
@@ -23,6 +32,7 @@ export function text(
       lineSpacing: Math.round(px * 0.6),
       stroke: '#000000',
       strokeThickness: Math.max(3, px / 4),
+      resolution: RES,
       ...style,
     })
     .setOrigin(0.5);

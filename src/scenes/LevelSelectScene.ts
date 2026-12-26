@@ -3,7 +3,7 @@ import { audio } from '../audio';
 import { HEIGHT, WIDTH } from '../config';
 import { bossName } from '../game/bosses';
 import { getPracticeBest, getUnlockedLevel } from '../save';
-import { Starfield, button, text } from '../ui';
+import { Starfield, button, setupCamera, text } from '../ui';
 
 export class LevelSelectScene extends Phaser.Scene {
   private stars!: Starfield;
@@ -16,6 +16,7 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create() {
+    setupCamera(this);
     this.stars = new Starfield(this, this.textures.exists('background'));
     audio.playMusic('music-menu');
     const unlocked = getUnlockedLevel();

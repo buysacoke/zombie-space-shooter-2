@@ -11,6 +11,13 @@ export const WIDTH = 1280;
 export const HEIGHT = 800;
 
 /** Tuning panel + cheats exist only in the local dev build. The online build always plays with DEFAULTS. */
+/**
+ * Real pixels drawn per game pixel. The game's coordinates are always WIDTH×HEIGHT, but the canvas has
+ * enough pixels to fill this screen, so nothing looks stretched on a Retina display (3 = limit, to keep it fast).
+ */
+const longSide = Math.max(screen.width, screen.height), shortSide = Math.min(screen.width, screen.height);
+export const RES = Math.min(3, Math.max(1, Math.min(longSide / WIDTH, shortSide / HEIGHT) * (window.devicePixelRatio || 1)));
+
 export const TUNABLE = import.meta.env.DEV;
 
 export const DEFAULTS = {
@@ -79,6 +86,8 @@ export const DEFAULTS = {
   lungeShake: 0.6,         // warning time before the dash
   lungeRest: 1.1,          // how long it's worn out afterward
   thiefSpeed: 190,
+  thiefMaxLoot: 3,         // power-ups one thief can carry
+  thiefReach: 320,         // once it's carrying something, it only goes for more within this distance
   spitSeconds: 3,          // time between a Spitter's goo balls
   spitSpeed: 200,
   robotHits: 8,
@@ -168,6 +177,10 @@ export const DEFAULTS = {
   pickupLifetime: 9,
   maxSpeedStacks: 6,
   maxMultiStacks: 5,       // levels 1-4 add a wider pair of lasers each, level 5 also fires backward
+  homingFromLevel: 3,      // multi-shot level that adds a homing missile; the next level adds a second one
+  homingSeconds: 0.6,      // time between launches while you're firing
+  homingSpeed: 520,
+  homingTurn: 7,           // how sharply they curve (radians per second); they turn sharper the longer they fly
   hammerTargets: 10,
   hammerBossDamagePct: 25, // % of boss max HP a hammer smash removes (100 = instant kill)
   hypnoRingSeconds: 2,     // how long the ring stays around the ship
@@ -176,7 +189,9 @@ export const DEFAULTS = {
   hypnoFuseSeconds: 1.5,   // ...then it flashes faster and faster for this long and explodes
   hypnoSpeed: 320,
   hypnoBossDamagePct: 4,   // % of boss max HP removed when a hypnotized zombie crashes into it
-  losePowerUpsOnDeath: true, // speed, multi-shot, hammers and Hypno Rings all reset when you die
+  losePowerUpsOnDeath: true, // speed, multi-shot, hammers and Hypno Rings all reset when you die...
+  spillPowerUps: true,     // ...but they spill out where you died, so you can go back for them
+  spillSeconds: 20,        // how long the spilled ones stay
 
   // Audio
   musicVolume: 0.5,

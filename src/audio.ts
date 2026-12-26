@@ -28,6 +28,7 @@ export const SOUNDS: Record<string, string> = {
   'sfx-goo-lob': 'Big Goo throws a blob',
   'sfx-goo-splat': 'Goo lands and makes a puddle',
   'sfx-goo-split': 'Big Goo splits in two',
+  'sfx-missile': 'Homing missile launches (quiet, it plays often)',
   'sfx-dodge': 'Dodger jumps aside',
   'sfx-lunge': 'Lunger dashes',
   'sfx-steal': 'Thief grabs a power-up',
@@ -198,6 +199,8 @@ class AudioManager {
     const song = this.musicName && SONGS[this.musicName];
     if (!ctx || !song) return;
     const stepDur = 60 / song.bpm / 4 / this.musicRate;
+    // After a long stall, carry on from now instead of playing every missed note at once
+    if (this.seqNextTime < ctx.currentTime - 0.3) this.seqNextTime = ctx.currentTime;
     while (this.seqNextTime < ctx.currentTime + 0.12) {
       song.step(this.seqStep, this.seqNextTime, stepDur, this.musicRate, (f, d, type, vol) =>
         this.note(f, this.seqNextTime, d, type, vol, this.musicGain),
@@ -296,6 +299,10 @@ const SYNTH: Record<string, (s: Synth, rate: number) => void> = {
     s.tone(420, 0.35, 'sawtooth', 0.14, 0, 70);
     s.tone(90, 0.3, 'square', 0.12, 0.3, 340);
     s.tone(110, 0.3, 'square', 0.12, 0.42, 420);
+  },
+  'sfx-missile': (s) => {
+    s.noise(0.18, 0.06, 900, 0, 3200);
+    s.tone(300, 0.16, 'triangle', 0.07, 0, 720);
   },
   'sfx-dodge': (s) => s.tone(500, 0.1, 'sine', 0.14, 0, 1300),
   'sfx-lunge': (s) => {

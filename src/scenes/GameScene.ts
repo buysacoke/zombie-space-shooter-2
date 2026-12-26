@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BOSS_MOUTH_Y, SPRITE_URLS, altFrame, fit } from '../assets';
+import { ART, BOSS_MOUTH_Y, SPRITE_URLS, altFrame, fit } from '../assets';
 import { audio } from '../audio';
 import { HEIGHT, SIZES, T, TUNABLE, WIDTH } from '../config';
 import { type BossKind, bossKind, bossName } from '../game/bosses';
@@ -7,7 +7,7 @@ import { BossDimension, type Island } from '../game/dimension';
 import { TouchControls } from '../game/touch';
 import { SPECIALS, ZOMBIES, type ZKind, buildWave, hitsFor, introducedIn } from '../game/zombies';
 import { unlockLevel } from '../save';
-import { Starfield, button, isTouch, text } from '../ui';
+import { Starfield, button, isTouch, setupCamera, text } from '../ui';
 
 type Kind = 'speed' | 'multishot' | 'hammer' | 'hypno';
 /** The everyday power-ups: common drops, and the cards after a boss. */
@@ -35,8 +35,8 @@ interface Zombie {
   cool: number;     // seconds until its next special move
   face: number;     // shield zombie: direction its door points
   door: number;     // blocked shots left until the door shatters
-  prop: Phaser.GameObjects.Image | null; // the door, or a stolen power-up
-  loot: PickupKind | null;
+  prop: Phaser.GameObjects.Image | null; // shield zombie's door
+  loot: { kind: PickupKind; img: Phaser.GameObjects.Image }[]; // what a thief is carrying
   alive: boolean;
   respawn: number;
   barf: boolean;    // barfed by the boss: never respawns
@@ -61,6 +61,7 @@ interface Shot {
   vy: number;
   dead: boolean;
   bounces: number; // times this shot has bounced off a mirror island
+  seek?: { age: number; target: Zombie | Boss | null }; // homing missiles only
 }
 
 /** An Exploder going off, a moment after it dies so chain reactions ripple outward. */
@@ -165,6 +166,10 @@ const pick = <V>(arr: V[]) => arr[Math.floor(Math.random() * arr.length)];
 
 export class GameScene extends Phaser.Scene {
   // Run state
+  private bossOnly = false; // testing: just the boss, nothing saved
+  private fightStart = 0;
+  private fightEnd = 0;
+  private deathSpot: [number, number] = [-999, -999];
   private startLevel = 1; // above 1 = practice: doesn't count for the leaderboard
   private level = 1;
   private wave = 1;
@@ -210,6 +215,7 @@ export class GameScene extends Phaser.Scene {
   private floaterTimer = 0;
   private rechargeTimer = 0;
   private lastFire = -99;
+  private lastMissile = -99;
 
   // Presentation
   private stars!: Starfield;
@@ -235,9 +241,11 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
-  create(data: { level?: number }) {
+  create(data: { level?: number; boss?: boolean }) {
+    setupCamera(this);
     this.level = this.startLevel = data.level ?? 1;
-    this.wave = 1;
+    this.bossOnly = TUNABLE && !!data.boss;
+    this.wave = this.bossOnly ? 6 : 1;
     this.score = 0;
     this.lives = T.startLives;
     this.ammo = T.startAmmo;
@@ -246,7 +254,8 @@ export class GameScene extends Phaser.Scene {
     const picks: Kind[] = ['multishot', 'speed', 'hammer'];
     for (let i = 0; i < this.startLevel - 1; i++) this.applyPowerUp(picks[i % picks.length], false);
     this.bossesBeaten = this.level - 1; // starting at level N = as if N-1 bosses were beaten
-    this.firstWave = true;
+    this.firstWave = !this.bossOnly;
+    this.deathSpot = [-999, -999];
     this.paused = false;
     this.freeze = 0;
     this.time.paused = false; // stays set if the last run was quit from the pause menu
@@ -269,7 +278,7 @@ export class GameScene extends Phaser.Scene {
     this.squads = false;
     this.floaterTimer = rand(T.floaterMinSeconds, T.floaterMaxSeconds);
     this.rechargeTimer = 0;
-    this.lastFire = -99;
+    this.lastFire = this.lastMissile = -99;
     this.time0 = 0;
 
     this.stars = new Starfield(this, this.textures.exists('background'));
@@ -336,11 +345,16 @@ export class GameScene extends Phaser.Scene {
         break;
       case 'levelComplete':
         this.stateTimer -= dt;
-        if (this.stateTimer <= 0) this.showChoice();
+        if (this.stateTimer <= 0) {
+          if (this.bossOnly) this.endBossFight(true);
+          else this.showChoice();
+        }
         break;
       case 'gameOver':
         this.stateTimer -= dt;
-        if (this.stateTimer <= 0) this.scene.start('GameOver', { score: this.score, level: this.level, start: this.startLevel });
+        if (this.stateTimer > 0) break;
+        if (this.bossOnly) this.endBossFight(false);
+        else this.scene.start('GameOver', { score: this.score, level: this.level, start: this.startLevel });
         break;
     }
 
@@ -396,6 +410,7 @@ export class GameScene extends Phaser.Scene {
   private beginWave() {
     this.state = 'playing';
     if (this.wave === 6) {
+      this.fightStart = this.fightEnd = this.time0;
       this.spawnBoss();
       return;
     }
@@ -561,7 +576,8 @@ export class GameScene extends Phaser.Scene {
       this.fx.purple.explode(14, z.x, z.y);
     }
     this.clearZombies();
-    unlockLevel(this.level + 1);
+    this.fightEnd = this.time0;
+    if (!this.bossOnly) unlockLevel(this.level + 1);
     audio.stopMusic();
     audio.play('sfx-level-complete');
     // Back to normal space right after the fanfare starts
@@ -569,7 +585,12 @@ export class GameScene extends Phaser.Scene {
       audio.play('sfx-warp-out');
       this.dimension.exit(this.stars);
     });
-    this.banner(`LEVEL ${this.level} COMPLETE!`, `Level ${this.level + 1} unlocked`, '#8dff5a');
+    if (this.bossOnly) this.banner('BOSS BEATEN!', bossName(this.level).toUpperCase(), '#8dff5a');
+    else this.banner(`LEVEL ${this.level} COMPLETE!`, `Level ${this.level + 1} unlocked`, '#8dff5a');
+  }
+
+  private endBossFight(won: boolean) {
+    this.scene.start('BossFight', { result: { level: this.level, won, seconds: this.fightEnd - this.fightStart } });
   }
 
   // ── Power-up choice after a boss ────────────────────────────────────────────
@@ -585,7 +606,7 @@ export class GameScene extends Phaser.Scene {
     // The Hypno Ring and Cheeseburger are rare finds, so they aren't offered here
     const info: Partial<Record<Kind, [string, string, boolean]>> = {
       speed: ['SPEED', `Fly faster\n${this.speedStacks >= T.maxSpeedStacks ? 'MAXED OUT' : `Level ${this.speedStacks + 1} of ${T.maxSpeedStacks}`}`, this.speedStacks < T.maxSpeedStacks],
-      multishot: ['MULTI-SHOT', `More lasers\n${this.multiStacks >= T.maxMultiStacks ? 'MAXED OUT' : `Level ${this.multiStacks + 1} of ${T.maxMultiStacks}`}`, this.multiStacks < T.maxMultiStacks],
+      multishot: ['MULTI-SHOT', `${this.multiStacks + 1 === T.homingFromLevel ? 'Homing missiles!' : 'More lasers'}\n${this.multiStacks >= T.maxMultiStacks ? 'MAXED OUT' : `Level ${this.multiStacks + 1} of ${T.maxMultiStacks}`}`, this.multiStacks < T.maxMultiStacks],
       hammer: ['HAMMER', `Smashes ${T.hammerTargets} zombies\nYou have ${this.hammers}`, true],
     };
     this.choiceCards = [];
@@ -694,17 +715,18 @@ export class GameScene extends Phaser.Scene {
     s.bank += (Phaser.Math.Clamp(mx, -1, 1) * 0.28 - s.bank) * Math.min(1, dt * 7);
     s.img.setPosition(s.x, s.y).setScale(s.scale * (1 - Math.abs(s.bank) * 0.6), s.scale).setRotation(s.bank * 0.4);
     const thrust = 0.8 + Math.min(1, Math.hypot(mx, my)) * 0.5 + Math.sin(this.time0 * 55) * 0.15;
-    this.flame.setPosition(s.x, s.y + SIZES.shipH * 0.34).setScale(0.5, 0.5 * thrust);
+    this.flame.setPosition(s.x, s.y + SIZES.shipH * 0.34).setDisplaySize(14, 22 * thrust);
     s.img.setAlpha(s.immune > 0 ? (Math.sin(this.time0 * 30) > 0 ? 0.3 : 1) : 1);
   }
 
-  /** Respawn point: whichever candidate spot is farthest from every zombie and the boss. */
+  /** Respawn point: away from where the ship died, and as far as possible from every zombie and the boss. */
   private safestSpot(): [number, number] {
     let best: [number, number] = [WIDTH / 2, HEIGHT * 0.6];
     let bestD = -1;
     for (let gx = 1; gx <= 5; gx++) {
       for (let gy = 1; gy <= 3; gy++) {
         const x = (WIDTH * gx) / 6, y = (HEIGHT * gy) / 4;
+        if (Math.hypot(x - this.deathSpot[0], y - this.deathSpot[1]) < 250) continue;
         let d = Infinity;
         for (const z of this.zombies) if (z.alive && z.hypno <= 0) d = Math.min(d, Math.hypot(z.x - x, z.y - y));
         for (const b of this.bosses) d = Math.min(d, this.bossDist(b, x, y));
@@ -741,6 +763,59 @@ export class GameScene extends Phaser.Scene {
       this.addLaser(x, tipY + 6, i * -10);
     }
     if (lv >= 5) this.addLaser(x, y + SIZES.shipH / 2, 180);
+    if (lv >= T.homingFromLevel && this.time0 - this.lastMissile >= T.homingSeconds) {
+      this.lastMissile = this.time0;
+      if (lv > T.homingFromLevel) {
+        this.addMissile(-1);
+        this.addMissile(1);
+      } else this.addMissile(Math.random() < 0.5 ? -1 : 1);
+    }
+  }
+
+  /** Pops out of one side of the ship, then curves toward the closest enemy, even behind you. */
+  private addMissile(side: 1 | -1) {
+    if (!this.closestEnemy(this.ship.x, this.ship.y)) return;
+    const a = side * 1.2;
+    const x = this.ship.x + side * 16, y = this.ship.y;
+    const img = fit(this.add.image(x, y, 'missile'), 14, 26).setDepth(15).setRotation(a);
+    this.lasers.push({ img, x, y, vx: Math.sin(a) * T.homingSpeed, vy: -Math.cos(a) * T.homingSpeed, dead: false, bounces: 0, seek: { age: 0, target: null } });
+    audio.play('sfx-missile', {}, 0.05);
+  }
+
+  /** Skips enemies another missile is already chasing, unless there's nobody else. */
+  private closestEnemy(x: number, y: number): Zombie | Boss | null {
+    const taken = new Set(this.lasers.map((l) => (l.dead ? null : l.seek?.target)));
+    let best: Zombie | Boss | null = null;
+    let bestD = Infinity;
+    const consider = (o: Zombie | Boss, d: number) => {
+      if (taken.has(o)) d += 5000;
+      if (d < bestD) [best, bestD] = [o, d];
+    };
+    for (const z of this.zombies) if (z.alive && z.inside && z.hypno <= 0) consider(z, Math.hypot(z.x - x, z.y - y) - z.r);
+    for (const b of this.bosses) if (!b.dying && !b.entering && b.shield <= 0) consider(b, this.bossDist(b, x, y));
+    return best;
+  }
+
+  private steerMissile(l: Shot, dt: number) {
+    const k = l.seek!;
+    k.age += dt;
+    const t = k.target;
+    const gone = !t || ('maxHp' in t ? t.dying > 0 || !this.bosses.includes(t) : !t.alive || t.hypno > 0);
+    if (gone) {
+      k.target = null;
+      k.target = this.closestEnemy(l.x, l.y);
+    }
+    if (k.age > 3) l.dead = true;
+    if (k.target) {
+      const now = Math.atan2(l.vy, l.vx);
+      const want = Math.atan2(k.target.y - l.y, k.target.x - l.x);
+      const turn = T.homingTurn * (1 + k.age * 1.5) * dt;
+      const a = now + Phaser.Math.Clamp(Phaser.Math.Angle.Wrap(want - now), -turn, turn);
+      l.vx = Math.cos(a) * T.homingSpeed;
+      l.vy = Math.sin(a) * T.homingSpeed;
+      l.img.setRotation(a + Math.PI / 2);
+    }
+    if (Math.random() < dt * 40) this.fx.spark.explode(1, l.x, l.y);
   }
 
   private addLaser(x: number, y: number, angleDeg: number) {
@@ -762,13 +837,18 @@ export class GameScene extends Phaser.Scene {
     this.lives--;
     this.touch.reset();
     if (T.losePowerUpsOnDeath) {
-      if (this.speedStacks + this.multiStacks + this.hammers + this.hypnos > 0 && this.lives > 0) {
-        this.floatText(s.x, s.y - 30, 'POWER-UPS LOST!', '#ff8866', 26);
+      const had: Record<Kind, number> = { speed: this.speedStacks, multishot: this.multiStacks, hammer: this.hammers, hypno: this.hypnos };
+      const all = KINDS.flatMap((k) => Array<PickupKind>(had[k]).fill(k));
+      if (all.length && this.lives > 0) {
+        this.floatText(s.x, s.y - 30, T.spillPowerUps ? 'POWER-UPS DROPPED!' : 'POWER-UPS LOST!', '#ff8866', 26);
+        if (T.spillPowerUps) this.spill(all, s.x, s.y, T.spillSeconds);
       }
+      this.deathSpot = [s.x, s.y];
       this.speedStacks = this.multiStacks = this.hammers = this.hypnos = 0;
     }
     if (this.lives <= 0) {
       this.state = 'gameOver';
+      this.fightEnd = this.time0;
       this.stateTimer = 2.5;
       audio.stopMusic();
       this.banner('GAME OVER', '', '#ff4444');
@@ -786,7 +866,7 @@ export class GameScene extends Phaser.Scene {
     const hits = hitsFor(kind);
     const z: Zombie = {
       img, x, y, vx, vy, kind, barf, r: type.r, hp: hits, hits,
-      mode: '', timer: 0, cool: rand(0.5, 1.5), face: Math.PI / 2, door: T.shieldDoorHits, loot: null,
+      mode: '', timer: 0, cool: rand(0.5, 1.5), face: Math.PI / 2, door: T.shieldDoorHits, loot: [],
       prop: kind === 'shield' ? fit(this.add.image(x, y, 'shield-door'), type.r * 2.5).setDepth(10.6) : null,
       alive: true, respawn: 0, launch: barf ? 0.55 : 0, seed: Math.random(), flash: 0,
       alien, move: alien ? 'weave' : tricky ? pick<Move>(['weave', 'spiral']) : 'straight',
@@ -803,6 +883,8 @@ export class GameScene extends Phaser.Scene {
     z.eyes = [];
     z.prop?.destroy();
     z.prop = null;
+    z.loot.forEach((l) => l.img.destroy());
+    z.loot = [];
   }
 
   /** These keep to themselves, so they don't take up one of the attack spots. */
@@ -930,22 +1012,25 @@ export class GameScene extends Phaser.Scene {
 
   /** Runs for the nearest power-up, then for the exit. If there's nothing to steal, it makes something show up. */
   private moveThief(z: Zombie, dt: number) {
-    if (z.loot) {
+    let goal: Pickup | null = null;
+    let best = z.loot.length ? T.thiefReach : Infinity;
+    if (z.loot.length < T.thiefMaxLoot) {
+      for (const p of this.pickups) {
+        const d = Math.hypot(p.x - z.x, p.y - z.y);
+        if (!p.dead && d < best) [goal, best] = [p, d];
+      }
+    }
+    if (z.loot.length && !goal) {
+      // Hands full, or nothing else nearby: run for it
       z.y += (z.y < HEIGHT / 2 ? -1 : 1) * T.thiefSpeed * dt;
       if (z.y < -z.r || z.y > HEIGHT + z.r) {
-        this.floatText(z.x, z.y < 0 ? 40 : HEIGHT - 40, 'STOLEN!', '#ff8866', 26);
+        this.floatText(z.x, z.y < 0 ? 40 : HEIGHT - 40, z.loot.length > 1 ? `${z.loot.length} STOLEN!` : 'STOLEN!', '#ff8866', 26);
         z.alive = false;
         this.dropParts(z);
         z.img.destroy();
         this.zombies = this.zombies.filter((o) => o !== z);
       }
       return true;
-    }
-    let goal: Pickup | null = null;
-    let best = Infinity;
-    for (const p of this.pickups) {
-      const d = Math.hypot(p.x - z.x, p.y - z.y);
-      if (!p.dead && d < best) [goal, best] = [p, d];
     }
     if (!goal) {
       if (z.mode === '' && this.state === 'playing') {
@@ -956,8 +1041,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (best < z.r + SIZES.pickupR) {
       goal.dead = true;
-      z.loot = goal.kind;
-      z.prop = fit(this.add.image(z.x, z.y, `powerup-${goal.kind}`), 28).setDepth(10.6);
+      z.loot.push({ kind: goal.kind, img: fit(this.add.image(z.x, z.y, `powerup-${goal.kind}`), 28).setDepth(10.6) });
       audio.play('sfx-steal');
       return true;
     }
@@ -1124,7 +1208,7 @@ export class GameScene extends Phaser.Scene {
       }
 
       // Stay in the arena; circling zombies turn around at the edges
-      const buf = z.inside && !z.loot ? -r : r + 10; // only a thief with loot may leave
+      const buf = z.inside && !z.loot.length ? -r : r + 10; // only a thief with loot may leave
       const cx = Phaser.Math.Clamp(z.x, r, WIDTH - r), cy = Phaser.Math.Clamp(z.y, -buf, HEIGHT + buf);
       if ((cx !== z.x || cy !== z.y) && z.turn < 4) {
         z.spin = z.spin === 1 ? -1 : 1;
@@ -1142,7 +1226,7 @@ export class GameScene extends Phaser.Scene {
       const tilt = z.kind === 'runner' ? 0.3 * Math.sign(s.x - z.x) : z.mode === 'rest' && z.kind === 'lunger' ? 0.5 : 0;
       z.img.setPosition(z.x + rand(-shaking, shaking), z.y + rand(-shaking, shaking)).setRotation(Math.sin(this.time0 * 2.2 + z.seed * 9) * 0.12 + tilt);
       if (z.kind === 'shield') z.prop?.setPosition(z.x + Math.cos(z.face) * (r + 5), z.y + Math.sin(z.face) * (r + 5)).setRotation(z.face + Math.PI / 2);
-      else z.prop?.setPosition(z.x, z.y - r - 10);
+      z.loot.forEach((l, i) => l.img.setPosition(z.x + (i - (z.loot.length - 1) / 2) * 24, z.y - r - 10));
       if (z.hypno > 0) {
         this.showHypno(z, dt);
       } else if (z.flash > 0) {
@@ -1173,6 +1257,7 @@ export class GameScene extends Phaser.Scene {
 
   private killZombie(z: Zombie, friendly = false) {
     const metal = z.kind === 'armored' || z.kind === 'robot';
+    const loot = z.loot.map((l) => l.kind);
     z.alive = false;
     z.hypno = 0;
     this.dropParts(z);
@@ -1182,9 +1267,8 @@ export class GameScene extends Phaser.Scene {
     const { points } = ZOMBIES[z.kind];
     this.score += points;
     this.floatText(z.x, z.y - 18, `+${points}`, z.alien ? '#e6a8ff' : '#bfffa0', 16);
-    if (z.loot) this.addPickup(z.loot, z.x, z.y, 0, 0, false);
+    if (loot.length) this.spill(loot, z.x, z.y);
     else if (Math.random() < T.dropChance) this.addPickup(this.randomPickup(), z.x, z.y, rand(-30, 30), rand(-30, 30), false);
-    z.loot = null;
     if (z.barf || !T.zombieRespawn || this.wave === 6) {
       z.img.destroy();
       this.zombies = this.zombies.filter((o) => o !== z);
@@ -1288,7 +1372,7 @@ export class GameScene extends Phaser.Scene {
       const spin = b.pausing > 0 ? 14 : 4;
       b.eyes.forEach((e, i) => {
         const side = i ? 1 : -1;
-        e.setPosition(b.img.x + side * 46 * sx, b.img.y - 22 * sy)
+        e.setPosition(b.img.x + side * 46 * ART * sx, b.img.y - 22 * ART * sy)
           .setScale(sx * (0.88 + Math.sin(this.time0 * 3 + i * 2) * 0.06))
           .setAlpha(b.img.alpha);
         e.rotation += side * spin * dt;
@@ -1476,7 +1560,8 @@ export class GameScene extends Phaser.Scene {
     for (const l of [...this.lobs]) {
       l.t += dt / T.gooLobFlight;
       const k = Math.min(1, l.t), arc = Math.sin(k * Math.PI);
-      l.img.setPosition(l.x0 + (l.x - l.x0) * k, l.y0 + (l.y - l.y0) * k - arc * 110).setScale(0.35 + 0.35 * k + arc * 0.7);
+      l.img.setPosition(l.x0 + (l.x - l.x0) * k, l.y0 + (l.y - l.y0) * k - arc * 110);
+      fit(l.img, 56 * (0.35 + 0.35 * k + arc * 0.7));
       l.img.rotation += 6 * dt;
       l.mark.setScale(((R * 0.55) / 32) * (1.5 - 0.5 * k)).setAlpha(0.35 + 0.65 * k);
       if (l.t < 1) continue;
@@ -1579,9 +1664,10 @@ export class GameScene extends Phaser.Scene {
     for (const list of [this.lasers, this.bossLasers, this.spits]) {
       for (const l of list) {
         const x0 = l.x, y0 = l.y;
+        if (l.seek) this.steerMissile(l, dt);
         l.x += l.vx * dt;
         l.y += l.vy * dt;
-        if (list === this.lasers && T.islandsReflect) this.bounce(l, x0, y0);
+        if (list === this.lasers && !l.seek && T.islandsReflect) this.bounce(l, x0, y0);
         l.img.setPosition(l.x, l.y);
         if (l.x < -30 || l.x > WIDTH + 30 || l.y < -30 || l.y > HEIGHT + 30) l.dead = true;
       }
@@ -1714,9 +1800,23 @@ export class GameScene extends Phaser.Scene {
     return r < T.cheeseburgerChance + T.hypnoChance ? 'hypno' : pick(COMMON);
   }
 
-  private addPickup(kind: PickupKind, x: number, y: number, vx: number, vy: number, floater: boolean) {
+  private addPickup(kind: PickupKind, x: number, y: number, vx: number, vy: number, floater: boolean, life = T.pickupLifetime) {
     const img = fit(this.add.image(x, y, `powerup-${kind}`), SIZES.pickupR * 2).setDepth(5);
-    this.pickups.push({ img, kind, x, y, vx, vy, life: T.pickupLifetime, floater, dead: false, t: Math.random() * 6 });
+    this.pickups.push({ img, kind, x, y, vx, vy, life, floater, dead: false, t: Math.random() * 6 });
+  }
+
+  /** Bursts power-ups out in a pile that spreads wider the more there are. */
+  private spill(kinds: PickupKind[], x: number, y: number, life = T.pickupLifetime) {
+    // Keep the pile's middle away from the walls so it doesn't get squashed flat
+    const reach = kinds.length > 1 ? 32 * Math.sqrt(kinds.length) : 0;
+    const cx = Phaser.Math.Clamp(x, 20 + reach, WIDTH - 20 - reach), cy = Phaser.Math.Clamp(y, 20 + reach, HEIGHT - 20 - reach);
+    const start = Math.random() * Math.PI * 2;
+    Phaser.Utils.Array.Shuffle([...kinds]).forEach((kind, i) => {
+      const a = start + i * 2.4; // golden angle: evenly spread
+      const d = kinds.length > 1 ? 32 * Math.sqrt(i + 0.5) : 0;
+      // Pickups slow down so that they travel half their starting speed
+      this.addPickup(kind, x, y, (cx + Math.cos(a) * d - x) * 2, (cy + Math.sin(a) * d - y) * 2, false, life);
+    });
   }
 
   /** Rare pickup: +1 of every power-up. Parts that are already maxed are worth +100 each. */
@@ -1949,7 +2049,7 @@ export class GameScene extends Phaser.Scene {
     if (this.ringTime <= 0) return;
     const age = T.hypnoRingSeconds - this.ringTime;
     const r = T.hypnoRadius * Math.min(1, 0.3 + age / 0.25) * (1 + Math.sin(this.time0 * 12) * 0.015);
-    this.ring.setPosition(s.x, s.y).setScale(r / 194).setAlpha(Math.min(1, this.ringTime / 0.3));
+    this.ring.setPosition(s.x, s.y).setDisplaySize((r / 194) * 400, (r / 194) * 400).setAlpha(Math.min(1, this.ringTime / 0.3));
     this.ring.rotation += 5 * dt;
     for (const z of this.zombies) {
       if (z.alive && z.inside && z.hypno <= 0 && Math.hypot(z.x - s.x, z.y - s.y) < r + z.r * 0.5) this.hypnotize(z);
@@ -2008,7 +2108,7 @@ export class GameScene extends Phaser.Scene {
     const k = z.r / 44; // art is drawn at 88px
     z.eyes.forEach((e, i) => {
       const side = z.alien ? 0 : i ? 1 : -1;
-      e.setPosition(z.x + side * 15 * k, z.y + (z.alien ? 1 : -4) * k).setScale(((z.alien ? 44 : 36) / 96) * k);
+      e.setPosition(z.x + side * 15 * k, z.y + (z.alien ? 1 : -4) * k).setDisplaySize((z.alien ? 44 : 36) * k, (z.alien ? 44 : 36) * k);
       e.rotation += (side || 1) * 9 * dt;
     });
     const fuse = 1 - z.hypno / Math.max(0.01, T.hypnoFuseSeconds); // 0 → 1 while flashing
@@ -2252,7 +2352,7 @@ export class GameScene extends Phaser.Scene {
         text(this, WIDTH / 2, 220, 'PAUSED', 72),
         button(this, WIDTH / 2, 360, 'RESUME', () => this.togglePause()),
         ...(TUNABLE ? [button(this, WIDTH / 2, 440, 'TUNING ⚙', () => this.game.events.emit('toggle-tuning'), 320, 60, 0x44506a)] : []),
-        button(this, WIDTH / 2, TUNABLE ? 520 : 440, 'QUIT TO MENU', () => this.scene.start('Title'), 320, 60, 0x8a2a2a),
+        button(this, WIDTH / 2, TUNABLE ? 520 : 440, this.bossOnly ? 'QUIT TO BOSSES' : 'QUIT TO MENU', () => this.scene.start(this.bossOnly ? 'BossFight' : 'Title', {}), 320, 60, 0x8a2a2a),
       ];
       this.overlay = this.add.container(0, 0, items).setDepth(250);
     } else {
@@ -2320,7 +2420,7 @@ export class GameScene extends Phaser.Scene {
       score: text(this, scoreX, 14, '', 26).setOrigin(1, 0).setDepth(100),
       zombies: text(this, WIDTH / 2, 16, '', 20, '#c8e8c8').setOrigin(0.5, 0).setDepth(100),
     };
-    if (this.startLevel > 1) text(this, scoreX, 46, 'PRACTICE', 18, '#8fd0ff').setOrigin(1, 0).setDepth(100);
+    if (this.startLevel > 1 || this.bossOnly) text(this, scoreX, 46, this.bossOnly ? 'BOSS TEST' : 'PRACTICE', 18, '#8fd0ff').setOrigin(1, 0).setDepth(100);
     this.lifeIcons = Array.from({ length: 9 }, (_, i) =>
       fit(this.add.image(34 + i * 30, 62, 'ship'), 22, 28).setDepth(100).setVisible(false));
     this.puIcons = {} as typeof this.puIcons;
@@ -2351,7 +2451,9 @@ export class GameScene extends Phaser.Scene {
     const empty = this.ammo < T.rechargeBelow;
     const recharge = empty ? `   RECHARGING ${(T.rechargeSeconds - this.rechargeTimer).toFixed(1)}s` : '';
     this.setText(this.hud.ammo, `AMMO ${this.ammo}${recharge}`);
-    this.hud.ammo.setColor(this.ammo === 0 ? (Math.sin(this.time0 * 10) > 0 ? '#ff4444' : '#ffaaaa') : this.ammo < 10 ? '#ffaa44' : '#ffffff');
+    // Changing a text's color redraws the whole text, so only do it when it's really different
+    const color = this.ammo === 0 ? (Math.sin(this.time0 * 10) > 0 ? '#ff4444' : '#ffaaaa') : this.ammo < 10 ? '#ffaa44' : '#ffffff';
+    if (this.hud.ammo.style.color !== color) this.hud.ammo.setColor(color);
 
     const counts: Record<Kind, number> = { speed: this.speedStacks, multishot: this.multiStacks, hammer: this.hammers, hypno: this.hypnos };
     const hint: Partial<Record<Kind, string>> = { hammer: ' H', hypno: ' R' };

@@ -44,14 +44,14 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 |---|---|---|
 | Speed | Ship moves faster | **6 levels**, +15% each |
 | Extra Life | +1 life | |
-| Multi-shot | Fires several lasers at once | **5 levels**: levels 1–4 each add a wider pair of lasers, **level 5 also fires backward** *(draft)* |
+| Multi-shot | Fires several lasers at once | **5 levels**: levels 1–4 each add a wider pair of lasers, **level 5 also fires backward** *(draft)*. **From level 3 it also launches homing missiles** that curve toward the closest enemy, even behind you *(numbers are drafts: 1 missile at level 3, 2 from level 4, every 0.6 seconds while firing)* |
 | **Hammer** | Smashes **10 random zombies** on screen (all of them if fewer than 10). **A boss counts as one target** and gets smashed too | One-time use, stored; press H / tap the hammer button |
 | **Cheeseburger** | **One of every power-up at once** (+1 Speed, +1 Multi-shot, +1 Hammer, +1 Hypno Ring). Parts already maxed give +100 points each | **Rare** pickup: about 8% of power-up spawns (`cheeseburgerChance`). Not offered on the after-boss choice screen *(draft)* |
 | **Hypno Ring** (built) | A spiral aura around the ship for **2 seconds**. Every zombie or alien it touches joins your side | One-time use, stored; press R / tap the hypno button. The **rarest** pickup: about 5% of power-up spawns (`hypnoChance`). Part of the Cheeseburger. Not offered on the after-boss choice screen *(draft)* |
 | **Nuke** | Kills everything on screen in one shot, **bosses included** | Max **one per 5 boss waves** |
 
 - **Sources:** dropped by killed zombies, floating across the screen, sometimes **barfed out by a boss**, and **your pick after each boss**.
-- **Power-ups carry over** between waves and levels, but **you lose them all when you die** (speed, multi-shot, hammers and Hypno Rings). Toggle: `losePowerUpsOnDeath`, so we can try both.
+- **Power-ups carry over** between waves and levels, but **when you die they all spill out where you died** (speed, multi-shot, hammers and Hypno Rings), like in Minecraft. You come back somewhere else and can fly over to pick them up. They stay for 20 seconds *(draft)*, and **Thieves can steal them**. On trial since 2026-12-25; toggles: `spillPowerUps`, `losePowerUpsOnDeath`.
 
 ### Hypno Ring rules (decided 2026-12-25)
 - Made for getting out when you're surrounded, and for **recruiting as many zombies as you can** at once.
@@ -90,7 +90,7 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 | **Runner** | 1 | 1 | Sprints straight at you | Shoot early |
 | **Dodger** | 2 | 1 | Jumps out of the way of a laser, then needs 1.4 seconds before it can jump again | Shoot again right after it jumps |
 | **Lunger** | 3 | 2 | Shakes, dashes in a straight line, then rests | Step aside, shoot while it rests |
-| **Thief** | 3 | 1 | Steals a floating power-up and runs off the top or bottom. If there's nothing to steal, a power-up floats in | Shoot it: the power-up drops |
+| **Thief** | 3 | 1 | Steals power-ups, **up to 3 at a time**, and runs off the top or bottom. If there's nothing to steal, a power-up floats in | Shoot it: it drops everything it stole |
 | **Spitter** | 4 | 2 | Keeps its distance, spits slow goo balls | Shoot the goo, then hunt it down |
 | **Robot suit** | 5 | 8 | Big and slow. A regular zombie climbs out when the suit breaks | Keep moving and shooting |
 | **Splitter** | 6 | 2 | Bursts into two small, fast ones | Pop it far away |
@@ -210,6 +210,7 @@ Out (for now): The Original's phase 2, armored boss repeats, nuke, extra-life po
 ## Open Questions
 
 ### From prototype v0.7
+- [ ] **Homing missiles:** right multi-shot level? Too strong?
 - [ ] **Zombipede:** keep the design? Too hard, too easy?
 - [ ] **Mothership:** hard enough now, or too much?
 - [ ] **Special zombies:** any that feel unfair or boring?
@@ -231,7 +232,7 @@ Out (for now): The Original's phase 2, armored boss repeats, nuke, extra-life po
 
 ### Round 2 (gameplay leftovers)
 - [x] ~~Ammo recharge~~ Below 5.
-- [x] ~~Power-ups on death~~ Lost, with a toggle.
+- [ ] **Power-ups on death:** trying "they spill where you died". Keep it? Is 20 seconds enough time?
 - [ ] Extra zombie types (fast runner, spitter, splitter, exploder)?
 - [ ] Scoring: points per kill type? Boss bonus? Combo multiplier?
 - [x] ~~Difficulty ramp between levels~~ Wave sizes level off, squads and a rush limit (§6).

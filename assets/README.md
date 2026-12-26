@@ -25,6 +25,7 @@ PNG (or .webp/.jpg). Any size works, because the game scales it to fit. Square i
 | `zombipede-segment.png` | One piece of the Zombipede's body, heading right |
 | `pod.png` | Pod the Mothership drops |
 | `laser.png` | Player laser bolt, pointing up |
+| `missile.png` | Homing missile, pointing up |
 | `boss-laser.png` | Boss laser blast |
 | `powerup-speed.png` | Speed power-up |
 | `powerup-multishot.png` | Multi-shot power-up |
@@ -73,6 +74,7 @@ MP3 (or .wav/.ogg/.m4a). Music files loop automatically.
 | `sfx-goo-split.mp3` | Big Goo splits in two |
 | `sfx-squad.mp3` | Warning: a squad is about to arrive |
 | `sfx-dodge.mp3`, `sfx-lunge.mp3`, `sfx-steal.mp3`, `sfx-spit.mp3`, `sfx-explode.mp3`, `sfx-scream.mp3` | Special zombies: Dodger, Lunger, Thief, Spitter, Exploder, Screamer (`sfx-spit` and `sfx-lunge` are used by bosses too) |
+| `sfx-missile.mp3` | Homing missile launches (keep it quiet, it plays often) |
 | `sfx-block.mp3` / `sfx-suit-break.mp3` | Laser hits the shield zombie's door / door or robot suit breaks |
 | `sfx-pede-charge.mp3` / `sfx-pede-pop.mp3` | A boss is about to charge / a piece of the Zombipede bursts |
 | `sfx-hypno.mp3` | Hypno Ring switches on |

@@ -1,8 +1,9 @@
 import '@fontsource/press-start-2p/latin-400.css';
 import Phaser from 'phaser';
 import { audio } from './audio';
-import { HEIGHT, TUNABLE, WIDTH } from './config';
+import { HEIGHT, RES, TUNABLE, WIDTH } from './config';
 import { BootScene } from './scenes/BootScene';
+import { BossFightScene } from './scenes/BossFightScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { GameScene } from './scenes/GameScene';
 import { HighScoresScene } from './scenes/HighScoresScene';
@@ -18,14 +19,14 @@ await Promise.race([
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: WIDTH,
-  height: HEIGHT,
+  width: Math.round(WIDTH * RES),
+  height: Math.round(HEIGHT * RES),
   backgroundColor: '#05060d',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { activePointers: 4 },
   // ?timer keeps the game running in a hidden/background tab (for automated testing)
   fps: { forceSetTimeOut: new URLSearchParams(location.search).has('timer'), target: 60 },
-  scene: [BootScene, TitleScene, LevelSelectScene, GameScene, GameOverScene, HighScoresScene],
+  scene: [BootScene, TitleScene, LevelSelectScene, GameScene, GameOverScene, HighScoresScene, ...(TUNABLE ? [BossFightScene] : [])],
 });
 
 // Sound can only start after the first tap / key press.
@@ -37,6 +38,9 @@ window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
   if (e.key === 'm' || e.key === 'M') audio.toggleMute();
 });
+
+// Freeze recorder: local dev only.
+if (TUNABLE) import('./freezeLog').then(({ watchForFreezes }) => watchForFreezes(game));
 
 // Tuning panel: local dev only (not even bundled into the online build).
 if (TUNABLE) {

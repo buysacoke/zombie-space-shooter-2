@@ -9,7 +9,7 @@ const HYPNO = { x: WIDTH - 80, y: HEIGHT - 275, r: 50 };
 const PAUSE = { x: WIDTH - 44, y: 44, r: 34 };
 
 const inside = (p: Phaser.Input.Pointer, b: { x: number; y: number; r: number }) =>
-  Math.hypot(p.x - b.x, p.y - b.y) < b.r + 12;
+  Math.hypot(p.worldX - b.x, p.worldY - b.y) < b.r + 12;
 
 /**
  * iPad controls: a joystick appears wherever the left thumb touches,
@@ -71,17 +71,17 @@ export class TouchControls {
       }
       if (inside(p, HAMMER)) return this.onHammer();
       if (inside(p, HYPNO)) return this.onHypno();
-      if (p.x < WIDTH * 0.55 && this.joyId === -1) {
+      if (p.worldX < WIDTH * 0.55 && this.joyId === -1) {
         this.joyId = p.id;
-        this.joyBase.setPosition(p.x, p.y).setVisible(true);
-        this.joyKnob.setPosition(p.x, p.y).setVisible(true);
+        this.joyBase.setPosition(p.worldX, p.worldY).setVisible(true);
+        this.joyKnob.setPosition(p.worldX, p.worldY).setVisible(true);
       }
     });
 
     scene.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (p.id !== this.joyId) return;
-      let dx = p.x - this.joyBase.x;
-      let dy = p.y - this.joyBase.y;
+      let dx = p.worldX - this.joyBase.x;
+      let dy = p.worldY - this.joyBase.y;
       const d = Math.hypot(dx, dy);
       if (d > JOY_R) {
         dx = (dx / d) * JOY_R;

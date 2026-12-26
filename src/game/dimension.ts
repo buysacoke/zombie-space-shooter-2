@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { HEIGHT, T, WIDTH } from '../config';
+import { ART } from '../assets';
+import { HEIGHT, RES, T, WIDTH } from '../config';
 
 // ── The Boss Dimensions ───────────────────────────────────────────────────────
 // Boss waves pull the player out of normal space into another dimension, with a
@@ -140,17 +141,17 @@ export class BossDimension {
     if (this.active) return;
     this.active = true;
     this.theme = THEMES[bossType % THEMES.length];
-    this.back?.setTexture(this.theme.key).setTileScale(this.theme.scale);
-    this.swirl?.setTexture(this.theme.key).setTileScale(this.theme.scale * 1.6);
+    this.back?.setTexture(this.theme.key).setTileScale(this.theme.scale / ART);
+    this.swirl?.setTexture(this.theme.key).setTileScale((this.theme.scale * 1.6) / ART);
     this.shade.setAlpha(this.theme.shade);
     this.placeIslands();
 
     const cam = this.scene.cameras.main;
     stars.streak(true);
-    cam.zoomTo(1.06, 450, 'Sine.easeIn');
+    cam.zoomTo(RES * 1.06, 450, 'Sine.easeIn');
     this.scene.time.delayedCall(450, () => {
       cam.flash(450, 255, 255, 255);
-      cam.zoomTo(1, 350, 'Back.easeOut');
+      cam.zoomTo(RES, 350, 'Back.easeOut');
       stars.streak(false);
       stars.setAlpha(0);
       this.layer.setVisible(true);
@@ -188,12 +189,12 @@ export class BossDimension {
     this.t += dt;
     const [dx, dy] = this.theme.drift;
     if (this.back) {
-      this.back.tilePositionX += dx * dt;
-      this.back.tilePositionY += dy * dt;
+      this.back.tilePositionX += dx * ART * dt; // measured in the texture's own pixels
+      this.back.tilePositionY += dy * ART * dt;
     }
     if (this.swirl) {
-      this.swirl.tilePositionX -= dx * 1.3 * dt;
-      this.swirl.tilePositionY -= dy * 0.5 * dt;
+      this.swirl.tilePositionX -= dx * 1.3 * ART * dt;
+      this.swirl.tilePositionY -= dy * 0.5 * ART * dt;
     }
     for (const isl of this.islands) {
       if (!isl.img.visible) continue;
@@ -285,7 +286,7 @@ const SHAPES = Array.from({ length: ISLAND_KINDS }, (_, i) => islandShape(i));
 function makeTextures(scene: Phaser.Scene) {
   for (const th of THEMES) {
     if (scene.textures.exists(th.key)) continue;
-    const n = 256;
+    const n = 256 * ART;
     const tex = scene.textures.createCanvas(th.key, n, n)!;
     const ctx = tex.getContext();
     const img = ctx.createImageData(n, n);
@@ -310,7 +311,7 @@ function makeTextures(scene: Phaser.Scene) {
   SHAPES.forEach((shape, i) => {
     const key = `dimension-island-${i}`;
     if (scene.textures.exists(key)) return;
-    const g = scene.add.graphics();
+    const g = scene.add.graphics().setScale(ART);
     const pts = shape.map((p) => new Phaser.Math.Vector2(p.x, p.y));
     g.fillStyle(0x050208).fillPoints(pts, true);
     // Mirror edge: a glassy blue-white rim, so it looks like shots will bounce
@@ -321,7 +322,7 @@ function makeTextures(scene: Phaser.Scene) {
       g.fillStyle(0x8a3fd0).fillEllipse(h.x, h.y, 36, 24);
       g.fillStyle(0x24073d).fillEllipse(h.x, h.y + 2, 28, 17);
     }
-    g.generateTexture(key, ISLAND_W, ISLAND_H);
+    g.generateTexture(key, ISLAND_W * ART, ISLAND_H * ART);
     g.destroy();
   });
 }

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { audio } from '../audio';
 import { VERSION, WIDTH } from '../config';
 import { NAME_MAX, addHighScore, getPracticeBest, isHighScore, savePracticeScore } from '../save';
-import { Starfield, button, text } from '../ui';
+import { Starfield, button, setupCamera, text } from '../ui';
 
 interface Data {
   score: number;
@@ -18,6 +18,7 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   create(data: Data) {
+    setupCamera(this);
     this.stars = new Starfield(this, this.textures.exists('background'));
     audio.stopMusic();
     // Let the name box receive Space and arrow keys.

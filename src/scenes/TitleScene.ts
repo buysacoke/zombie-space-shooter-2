@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
+import { fit } from '../assets';
 import { audio } from '../audio';
 import { HEIGHT, TUNABLE, VERSION, WIDTH } from '../config';
-import { Starfield, button, text } from '../ui';
+import { Starfield, button, setupCamera, text } from '../ui';
 
 export class TitleScene extends Phaser.Scene {
   private stars!: Starfield;
@@ -11,11 +12,12 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create() {
+    setupCamera(this);
     this.stars = new Starfield(this, this.textures.exists('background'));
     audio.playMusic('music-menu');
 
-    const zombie = this.add.image(WIDTH / 2 - 330, 200, 'zombie').setScale(1.4);
-    const zombie2 = this.add.image(WIDTH / 2 + 330, 200, 'zombie-armored').setScale(1.4);
+    const zombie = fit(this.add.image(WIDTH / 2 - 330, 200, 'zombie'), 123);
+    const zombie2 = fit(this.add.image(WIDTH / 2 + 330, 200, 'zombie-armored'), 123);
     this.tweens.add({ targets: [zombie, zombie2], y: 215, angle: { from: -6, to: 6 }, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
 
     text(this, WIDTH / 2, 170, 'ZOMBIE', 84, '#8dff5a');
@@ -24,7 +26,11 @@ export class TitleScene extends Phaser.Scene {
 
     button(this, WIDTH / 2, 430, 'PLAY', () => this.scene.start('LevelSelect'));
     button(this, WIDTH / 2, 510, 'HIGH SCORES', () => this.scene.start('HighScores', {}));
-    if (TUNABLE) button(this, WIDTH / 2, 590, 'TUNING ⚙', () => this.game.events.emit('toggle-tuning'), 320, 60, 0x44506a);
+    if (TUNABLE) {
+      // Testing only: the online build has neither of these
+      button(this, WIDTH / 2, 590, 'BOSS FIGHT', () => this.scene.start('BossFight', {}), 320, 60, 0x8a2a2a);
+      button(this, WIDTH / 2, 670, 'TUNING ⚙', () => this.game.events.emit('toggle-tuning'), 320, 60, 0x44506a);
+    }
 
     text(this, WIDTH / 2, HEIGHT - 60,
       `Arrows/WASD move · Space fire · H hammer · R hypno · Esc pause · M mute${TUNABLE ? ' · [`] tuning' : ''}`, 16, '#8899aa');

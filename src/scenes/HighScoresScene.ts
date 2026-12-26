@@ -3,7 +3,7 @@ import { audio } from '../audio';
 import { HEIGHT, WIDTH } from '../config';
 import { ONLINE_SCORES, fetchTopScores, submitScore } from '../leaderboard';
 import { getHighScores, type HighScore } from '../save';
-import { Starfield, button, text } from '../ui';
+import { Starfield, button, setupCamera, text } from '../ui';
 
 interface Data {
   highlight?: number;   // row to flash on this device's list
@@ -21,6 +21,7 @@ export class HighScoresScene extends Phaser.Scene {
   }
 
   create(data: Data) {
+    setupCamera(this);
     this.stars = new Starfield(this, this.textures.exists('background'));
     audio.playMusic('music-menu');
 

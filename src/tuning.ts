@@ -34,7 +34,7 @@ const FOLDERS: Record<string, Partial<Record<keyof Tuning, Range | null>>> = {
     specialIntroCount: [1, 10, 1], specialTypesMax: [0, 10, 1], specialShareBase: [0, 1, 0.05], specialSharePerLevel: [0, 0.3, 0.01],
     specialShareMax: [0, 1, 0.05], runnerSpeed: [50, 600, 5], dodgeSpeed: [100, 1000, 10], dodgeCooldown: [0.1, 5, 0.1],
     lungeRange: [100, 800, 10], lungeSpeed: [200, 1200, 10], lungeShake: [0.1, 2, 0.1], lungeRest: [0, 4, 0.1],
-    thiefSpeed: [50, 500, 10], spitSeconds: [0.5, 10, 0.1], spitSpeed: [50, 600, 10], robotHits: [1, 30, 1], robotSpeed: [20, 300, 5],
+    thiefSpeed: [50, 500, 10], thiefMaxLoot: [1, 10, 1], thiefReach: [0, 1500, 20], spitSeconds: [0.5, 10, 0.1], spitSpeed: [50, 600, 10], robotHits: [1, 30, 1], robotSpeed: [20, 300, 5],
     miniSpeed: [50, 500, 10], blastRadius: [40, 300, 5], screamSeconds: [2, 20, 0.5], frenzySeconds: [0.5, 10, 0.5],
     shieldHits: [1, 15, 1], shieldSpeed: [20, 300, 5], shieldDoorHits: [1, 50, 1], shieldTurn: [0, 6, 0.1], shieldArc: [10, 180, 5],
   },
@@ -69,7 +69,9 @@ const FOLDERS: Record<string, Partial<Record<keyof Tuning, Range | null>>> = {
   'Power-ups': {
     dropChance: [0, 0.5, 0.01], cheeseburgerChance: [0, 1, 0.01], floaterMinSeconds: [3, 120, 1], floaterMaxSeconds: [3, 120, 1],
     pickupLifetime: [2, 30, 1], maxSpeedStacks: [1, 12, 1], maxMultiStacks: [1, 8, 1],
+    homingFromLevel: [1, 9, 1], homingSeconds: [0.1, 3, 0.05], homingSpeed: [200, 1200, 10], homingTurn: [1, 20, 0.5],
     hammerTargets: [1, 50, 1], hammerBossDamagePct: [0, 100, 5], losePowerUpsOnDeath: null,
+    spillPowerUps: null, spillSeconds: [3, 120, 1],
   },
   'Hypno Ring': {
     hypnoChance: [0, 1, 0.01], hypnoRingSeconds: [0.5, 10, 0.5], hypnoRadius: [60, 500, 10], hypnoSeconds: [1, 15, 0.5],
