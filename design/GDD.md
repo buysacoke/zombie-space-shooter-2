@@ -15,7 +15,7 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 - **Killed zombies stay dead.** The ZSS1 respawn rule is switched off (`zombieRespawn: false`) but kept in the code for possible harder modes later.
 - **Boss waves happen in another dimension** (see §10).
 - **Level = 5 waves + 1 boss wave (wave 6).** Beating a boss = one level complete. You must also kill **all of its barf zombies** to clear the level.
-- **After every boss you choose a power-up** (Speed, Multi-shot or Hammer in the prototype).
+- **After every boss you choose a power-up** (Speed, Multi-shot, Hammer or Hypno Ring).
 
 ## 2. Levels & Progression
 
@@ -47,7 +47,7 @@ Sequel to Zombie Space Shooter 1 (`~/GitRepos/zombie-space-shooter`, by Louis). 
 | Multi-shot | Fires several lasers at once | **5 levels**: levels 1–4 each add a wider pair of lasers, **level 5 also fires backward** *(draft)*. **From level 3 it also launches homing missiles** that curve toward the closest enemy, even behind you *(numbers are drafts: 1 missile at level 3, 2 from level 4, every 0.6 seconds while firing)* |
 | **Hammer** | Smashes **10 random zombies** on screen (all of them if fewer than 10). **A boss counts as one target** and gets smashed too | One-time use, stored; press H / tap the hammer button |
 | **Cheeseburger** | **One of every power-up at once** (+1 Speed, +1 Multi-shot, +1 Hammer, +1 Hypno Ring). Parts already maxed give +100 points each | **Rare** pickup: about 8% of power-up spawns (`cheeseburgerChance`). Not offered on the after-boss choice screen *(draft)* |
-| **Hypno Ring** (built) | A spiral aura around the ship for **2 seconds**. Every zombie or alien it touches joins your side | One-time use, stored; press R / tap the hypno button. The **rarest** pickup: about 5% of power-up spawns (`hypnoChance`). Part of the Cheeseburger. Not offered on the after-boss choice screen *(draft)* |
+| **Hypno Ring** (built) | A spiral aura around the ship for **2 seconds**. Every zombie or alien it touches joins your side | One-time use, stored; press R / tap the hypno button. The **rarest** pickup: about 5% of power-up spawns (`hypnoChance`). Part of the Cheeseburger, and one of the choices after each boss (decided 2026-12-26) |
 | **Nuke** | Kills everything on screen in one shot, **bosses included** | Max **one per 5 boss waves** |
 
 - **Sources:** dropped by killed zombies, floating across the screen, sometimes **barfed out by a boss**, and **your pick after each boss**.

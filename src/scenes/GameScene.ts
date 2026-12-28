@@ -610,20 +610,22 @@ export class GameScene extends Phaser.Scene {
     items.push(text(this, WIDTH / 2, PHONE ? 95 : 130, 'CHOOSE YOUR POWER-UP', 46, '#ffd84a'));
     items.push(text(this, WIDTH / 2, PHONE ? 155 : 180, PHONE ? 'Tap a card' : 'Tap a card, or use the arrow keys and Enter', 22, '#aabbcc'));
 
-    // The Hypno Ring and Cheeseburger are rare finds, so they aren't offered here
-    const info: Partial<Record<Kind, [string, string, boolean]>> = {
+    // The Cheeseburger is a rare find, so it isn't offered here
+    const info: Record<Kind, [string, string, boolean]> = {
       speed: ['SPEED', `Fly faster\n${this.speedStacks >= T.maxSpeedStacks ? 'MAXED OUT' : `Level ${this.speedStacks + 1} of ${T.maxSpeedStacks}`}`, this.speedStacks < T.maxSpeedStacks],
       multishot: ['MULTI-SHOT', `${this.multiStacks + 1 === T.homingFromLevel ? 'Homing missiles!' : 'More lasers'}\n${this.multiStacks >= T.maxMultiStacks ? 'MAXED OUT' : `Level ${this.multiStacks + 1} of ${T.maxMultiStacks}`}`, this.multiStacks < T.maxMultiStacks],
       hammer: ['HAMMER', `Smashes ${T.hammerTargets} zombies\nYou have ${this.hammers}`, true],
+      hypno: ['HYPNO RING', `Zombies join you\nYou have ${this.hypnos}`, true],
     };
     this.choiceCards = [];
-    COMMON.forEach((kind, i) => {
-      const x = WIDTH / 2 + (i - 1) * (PHONE ? 420 : 340);
-      const [name, desc, enabled] = info[kind]!;
-      const rect = this.add.rectangle(x, 440, PHONE ? 380 : 290, 330, enabled ? 0x1b2340 : 0x1a1a1a, 0.95).setStrokeStyle(4, enabled ? 0x7fa8ff : 0x444444);
+    const step = (WIDTH * (PHONE ? 1 - 2 * CUTOUT : 0.92)) / KINDS.length; // from one card to the next
+    KINDS.forEach((kind, i) => {
+      const x = WIDTH / 2 + (i - (KINDS.length - 1) / 2) * step;
+      const [name, desc, enabled] = info[kind];
+      const rect = this.add.rectangle(x, PHONE ? 455 : 440, step - 26, PHONE ? 360 : 330, enabled ? 0x1b2340 : 0x1a1a1a, 0.95).setStrokeStyle(4, enabled ? 0x7fa8ff : 0x444444);
       const icon = fit(this.add.image(x, 375, `powerup-${kind}`), 120).setAlpha(enabled ? 1 : 0.35);
       const t1 = text(this, x, 475, name, 30, enabled ? '#ffffff' : '#666666');
-      const t2 = text(this, x, 540, desc, 21, enabled ? '#c8d8ff' : '#666666', { align: 'center' });
+      const t2 = text(this, x, PHONE ? 505 : 514, desc, 21, enabled ? '#c8d8ff' : '#666666', { align: 'center', wordWrap: { width: step - 46 } }).setOrigin(0.5, 0);
       items.push(rect, icon, t1, t2);
       this.choiceCards.push({ kind, rect, enabled });
       if (enabled) {
@@ -648,7 +650,7 @@ export class GameScene extends Phaser.Scene {
     if (e.key === 'ArrowLeft') this.highlightChoice(enabled[Math.max(0, pos - 1)]);
     else if (e.key === 'ArrowRight') this.highlightChoice(enabled[Math.min(enabled.length - 1, pos + 1)]);
     else if (e.key === 'Enter' || e.key === ' ') this.chooseCard(this.choiceIndex);
-    else if (['1', '2', '3'].includes(e.key)) this.chooseCard(Number(e.key) - 1);
+    else if (['1', '2', '3', '4'].includes(e.key)) this.chooseCard(Number(e.key) - 1);
   }
 
   private chooseCard(i: number) {

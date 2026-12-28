@@ -66,7 +66,7 @@ export const CUTOUT = 0.063;
 
 export const DEFAULTS = {
   // Ship
-  shipSpeed: 415,
+  shipSpeed: 465,
   fireRate: 0.15,          // seconds between shots
   laserSpeed: 760,
   shipRespawnImmune: 3,    // seconds of flashing immunity after losing a life
@@ -253,7 +253,7 @@ if (PHONE) {
     'robotSpeed', 'miniSpeed', 'shieldSpeed', 'alienSpeed', 'bossLaserSpeed', 'motherDiveSpeed',
     'pedeSpeed', 'pedeChargeSpeed'] as const) DEFAULTS[k] = Math.round(DEFAULTS[k] * slower);
   Object.assign(DEFAULTS, {
-    shipSpeed: 380,
+    shipSpeed: 425,
     onScreenBase: 8,
     onScreenPerLevel: 1.5,
     onScreenMax: 16,
@@ -282,7 +282,7 @@ export type Tuning = typeof DEFAULTS;
 
 const STORAGE_KEY = 'zss2.tuning';
 // Bump when DEFAULTS are re-tuned on purpose: older saved tweaks are dropped so everyone gets the new baseline.
-const TUNING_VERSION = 2;
+const TUNING_VERSION = 3;
 
 function load(): Tuning {
   if (!TUNABLE) return { ...DEFAULTS };
