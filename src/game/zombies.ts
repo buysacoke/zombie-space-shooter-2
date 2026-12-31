@@ -7,7 +7,9 @@ import { T } from '../config';
 export type Special =
   | 'runner' | 'dodger' | 'lunger' | 'thief' | 'spitter'
   | 'robot' | 'splitter' | 'exploder' | 'screamer' | 'shield';
-export type ZKind = 'regular' | 'armored' | 'alien' | 'mini' | Special;
+/** The armored Taco's ingredients. They act like zombies, but they're just food: no faces. */
+export type Ingredient = 'meatball' | 'meatlet' | 'cheese' | 'lettuce' | 'tomato' | 'sauce';
+export type ZKind = 'regular' | 'armored' | 'alien' | 'mini' | Special | Ingredient;
 
 interface ZombieType {
   sprite: string;
@@ -30,9 +32,18 @@ export const ZOMBIES: Record<ZKind, ZombieType> = {
   exploder: { sprite: 'zombie-exploder', r: 22, points: 20 },
   screamer: { sprite: 'zombie-screamer', r: 23, points: 30 },
   shield: { sprite: 'zombie-shield', r: 23, points: 40 },
+  meatball: { sprite: 'food-meatball', r: 31, points: 40 },
+  meatlet: { sprite: 'food-meatball', r: 17, points: 15 },
+  cheese: { sprite: 'food-cheese', r: 25, points: 25 },
+  lettuce: { sprite: 'food-lettuce', r: 24, points: 20 },
+  tomato: { sprite: 'food-tomato', r: 25, points: 30 },
+  sauce: { sprite: 'food-sauce', r: 29, points: 100 },
 };
 
-interface SpecialType {
+const INGREDIENTS: Ingredient[] = ['meatball', 'meatlet', 'cheese', 'lettuce', 'tomato', 'sauce'];
+export const isIngredient = (kind: ZKind) => (INGREDIENTS as ZKind[]).includes(kind);
+
+export interface SpecialType {
   kind: Special;
   level: number;  // first level it appears in
   max: number;    // most in one wave
@@ -49,16 +60,26 @@ export const SPECIALS: SpecialType[] = [
   { kind: 'robot', level: 5, max: 2, name: 'ROBOT SUIT', hint: 'Tough! Someone is inside' },
   { kind: 'splitter', level: 6, max: 8, name: 'SPLITTER', hint: 'Pop it while it\'s far away' },
   { kind: 'exploder', level: 7, max: 6, name: 'EXPLODER', hint: 'Shoot it in a crowd, not up close' },
-  { kind: 'screamer', level: 8, max: 2, name: 'SCREAMER', hint: 'Its scream makes everyone attack' },
+  { kind: 'screamer', level: 8, max: 2, name: 'SCREAMER', hint: 'Its scream makes all zombies fast and angry' },
   { kind: 'shield', level: 9, max: 2, name: 'SHIELD ZOMBIE', hint: 'Break its door or get around it' },
 ];
 
-export function hitsFor(kind: ZKind): number {
+/**
+ * How many laser hits it takes. The ship fires two lasers side by side, so a well-aimed shot counts as 2:
+ * a regular zombie takes 2 good shots, or 3 when you only clip it. In boss fights they're softer (`boss`).
+ */
+export function hitsFor(kind: ZKind, boss = false): number {
   switch (kind) {
-    case 'armored': return T.armoredHits;
+    case 'regular': return boss ? 1 : T.regularHits;
+    case 'armored': return boss ? 3 : T.armoredHits;
     case 'robot': return T.robotHits;
     case 'shield': return T.shieldHits;
-    case 'lunger': case 'spitter': case 'splitter': case 'screamer': return 2;
+    case 'lunger': case 'splitter': case 'spitter': case 'screamer': return T.toughHits;
+    case 'runner': return T.runnerHits;
+    case 'dodger': case 'thief': case 'exploder': return T.quickHits;
+    case 'mini': return 2;
+    case 'meatball': case 'sauce': return 5;
+    case 'cheese': case 'tomato': return 3;
     default: return 1;
   }
 }

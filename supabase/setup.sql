@@ -15,6 +15,15 @@ alter table public.scores add column if not exists version text not null default
   check (version ~ '^[0-9]{1,3}([.][0-9]{1,3}){1,2}$');
 alter table public.scores alter column version drop default;
 
+-- What it was played on (added after the first setup). Empty on scores from v0.11 and earlier.
+alter table public.scores add column if not exists platform text
+  check (platform in ('computer', 'iphone', 'ipad', 'android-phone', 'android-tablet'));
+
+-- Math mode: the grade it was played on, 0 (kindergarten) to 4. Empty on normal scores.
+-- Math scores have their own season numbers (500 + the normal one), so the two boards never mix.
+alter table public.scores add column if not exists math_grade smallint
+  check (math_grade between 0 and 4);
+
 create index if not exists scores_season_score on public.scores (season, score desc, id);
 
 -- Players can read scores and add new ones. Nobody can change or delete them through the game.
@@ -22,7 +31,7 @@ alter table public.scores enable row level security;
 
 revoke all on public.scores from anon, authenticated;
 grant select on public.scores to anon;
-grant insert (season, version, name, level, score) on public.scores to anon;
+grant insert (season, version, platform, math_grade, name, level, score) on public.scores to anon;
 
 drop policy if exists "anyone can read scores" on public.scores;
 create policy "anyone can read scores" on public.scores for select to anon using (true);

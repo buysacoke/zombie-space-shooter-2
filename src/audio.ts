@@ -13,9 +13,12 @@ export const SOUNDS: Record<string, string> = {
   'sfx-empty': 'Out of ammo click',
   'sfx-zombie-die': 'Zombie killed',
   'sfx-armor-hit': 'Laser hits armor (not killed yet)',
+  'sfx-zombie-hit': 'Laser hits a zombie (not killed yet; quiet, it plays all the time)',
   'sfx-player-die': 'Ship explodes',
   'sfx-powerup': 'Power-up collected',
   'sfx-cheeseburger': 'Rare Cheeseburger collected (one of every power-up)',
+  'sfx-extra-life': 'Extra Life collected',
+  'sfx-combo': 'Combo reaches double points (plays higher for triple)',
   'sfx-hammer': 'Hammer smash',
   'sfx-boss-hit': 'Laser hits boss',
   'sfx-boss-laser': 'Boss fires its laser',
@@ -37,15 +40,23 @@ export const SOUNDS: Record<string, string> = {
   'sfx-scream': 'Screamer screams',
   'sfx-block': 'Laser hits the shield zombie\'s door',
   'sfx-suit-break': 'Robot suit breaks open',
+  'sfx-rock-hit': 'Laser hits an asteroid (quiet, it plays often)',
+  'sfx-rock-break': 'Asteroid breaks up (plays lower for big ones)',
   'sfx-pede-charge': 'Zombipede is about to charge',
   'sfx-pede-pop': 'A piece of the Zombipede bursts',
-  'sfx-squad': 'Warning: a squad is about to arrive from the top or bottom',
+  'sfx-squad': 'A group of zombies arrives',
   'sfx-hypno': 'Hypno Ring switches on',
   'sfx-hypno-crash': 'Hypnotized zombie crashes and explodes',
-  'sfx-beam': 'Mothership tractor beam',
+  'sfx-beam': 'Mothership tractor beam warms up',
+  'sfx-beam-hum': 'Tractor beam while it is on (loops)',
   'sfx-pod-drop': 'Mothership drops pods',
   'sfx-pod-hatch': 'Pod lands and a zombie climbs out',
   'sfx-armor-blow': 'Mothership armor blows off',
+  'sfx-taco-spin': 'Taco Tornado: the Taco starts spinning',
+  'sfx-taco-crack': 'The Taco\'s shell cracks at half health',
+  'sfx-taco-empty': 'The armored Taco pours out its ingredients',
+  'sfx-taco-power': 'Taco power-up collected (double points next level)',
+  'sfx-burn': 'Hot sauce sets the ship on fire',
   'sfx-warp-in': 'Ship gets pulled into the boss dimension',
   'sfx-warp-out': 'Ship returns to normal space after the boss',
 };
@@ -67,10 +78,15 @@ class AudioManager {
 
   private musicName: MusicName | null = null;
   private musicSource: AudioBufferSourceNode | null = null;
-  private musicRate = 1;
+  private tempo = 1;
+  private pitch = 1;
+  private intensity = 0;
+  private hum: { gain: GainNode; pitch: AudioParam[]; stop: () => void } | null = null;
   private seqTimer: number | null = null;
   private seqNextTime = 0;
   private seqStep = 0;
+  private hall: Hall | null = null;
+  private rooms = new Map<number, AudioBuffer>();
 
   muted = false;
 
@@ -166,7 +182,8 @@ class AudioManager {
     if (this.musicName === name) return;
     this.stopMusic();
     this.musicName = name;
-    this.musicRate = 1;
+    this.tempo = this.pitch = 1;
+    this.intensity = 0;
     const ctx = this.ensure();
     const buf = this.buffers.get(name);
     if (buf) {
@@ -177,22 +194,101 @@ class AudioManager {
       src.start();
       this.musicSource = src;
     } else {
+      this.openHall(SONGS[name]);
       this.seqStep = 0;
       this.seqNextTime = ctx.currentTime + 0.05;
       this.seqTimer = window.setInterval(() => this.tickSequencer(), 25);
     }
   }
 
-  /** 1 = normal; lower = deeper and slower. */
-  setMusicRate(rate: number) {
-    this.musicRate = rate;
-    if (this.musicSource && this.ctx) {
-      this.musicSource.playbackRate.setTargetAtTime(rate, this.ctx.currentTime, 0.3);
+  /** Boss music only. 0 = normal, 1 = as hectic as it gets: a little faster and higher, and the built-in tune adds layers. */
+  setIntensity(x: number) {
+    if (this.musicName !== 'music-boss') return; // or the level music that follows would stay sped up
+    this.intensity = x;
+    const tempo = 1 + T.bossMusicFaster * Math.round(x * 20) / 20;
+    this.pitch = Math.pow(2, Math.round(T.bossMusicHigher * x) / 12); // whole semitones, or it sounds out of tune
+    if (tempo === this.tempo) return;
+    this.tempo = tempo;
+    // Keep the echoes in time with the tune
+    if (this.hall && this.ctx) {
+      for (const d of this.hall.delays) d.delayTime.setTargetAtTime(this.hall.echoTime / tempo, this.ctx.currentTime, 0.1);
     }
+    if (this.musicSource && this.ctx) {
+      this.musicSource.playbackRate.setTargetAtTime(1 + (tempo - 1) / 2, this.ctx.currentTime, 0.3); // a recording gets higher as well, so go easy
+    }
+  }
+
+  /**
+   * The tractor beam's hum. Call it every frame while the beam is on: without that it fades out by itself, also when the
+   * game is paused. `caught`: louder, and it throbs. `close`, 0 to 1: how far you've been pulled in, which makes it whine higher.
+   */
+  beamHum(caught: boolean, close: number, pulse: number) {
+    if (document.hidden) return;
+    const ctx = this.ensure(), now = ctx.currentTime;
+    this.hum ??= this.startHum(ctx);
+    const g = this.hum.gain.gain;
+    g.cancelScheduledValues(now);
+    g.setTargetAtTime(caught ? 0.55 + 0.45 * pulse : 0.3, now, 0.04);
+    g.setTargetAtTime(0, now + 0.15, 0.06);
+    for (const p of this.hum.pitch) p.setTargetAtTime(caught ? 1 + 0.9 * close : 1, now, 0.08);
+  }
+
+  private startHum(ctx: AudioContext) {
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.connect(this.sfxGain);
+    const buf = this.buffers.get('sfx-beam-hum');
+    if (buf) {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(gain);
+      src.start();
+      return { gain, pitch: [src.playbackRate], stop: () => src.stop() };
+    }
+    // Two buzzy waves slightly out of tune, softened, over a deep hum; a fast wobble makes it sound like a UFO
+    const soft = ctx.createBiquadFilter();
+    soft.type = 'lowpass';
+    soft.frequency.value = 900;
+    soft.Q.value = 4;
+    soft.connect(gain);
+    const wobble = ctx.createOscillator(), depth = ctx.createGain();
+    wobble.frequency.value = 7;
+    depth.gain.value = 14;
+    wobble.connect(depth);
+    const made = ([['sawtooth', 165, 0.07], ['sawtooth', 167, 0.07], ['sine', 82, 0.3], ['triangle', 495, 0.06]] as const).map(([type, f, vol]) => {
+      const osc = ctx.createOscillator(), level = ctx.createGain(), tune = ctx.createConstantSource(), hz = ctx.createGain();
+      // Frequency = f times `tune`, so one number moves the whole hum up
+      osc.type = type;
+      osc.frequency.value = 0;
+      hz.gain.value = f;
+      tune.connect(hz).connect(osc.frequency);
+      if (type !== 'sine') depth.connect(osc.frequency);
+      level.gain.value = vol;
+      osc.connect(level).connect(soft);
+      osc.start();
+      tune.start();
+      return { osc, tune };
+    });
+    wobble.start();
+    return {
+      gain, pitch: made.map((m) => m.tune.offset),
+      stop: () => {
+        wobble.stop();
+        made.forEach((m) => (m.osc.stop(), m.tune.stop()));
+      },
+    };
+  }
+
+  private stopHum() {
+    this.hum?.stop();
+    this.hum?.gain.disconnect();
+    this.hum = null;
   }
 
   stopMusic() {
     this.musicName = null;
+    this.stopHum();
     if (this.musicSource) {
       try {
         this.musicSource.stop();
@@ -205,26 +301,158 @@ class AudioManager {
       clearInterval(this.seqTimer);
       this.seqTimer = null;
     }
+    this.closeHall();
   }
 
   private tickSequencer() {
     const ctx = this.ctx;
     const song = this.musicName && SONGS[this.musicName];
     if (!ctx || !song) return;
-    const stepDur = 60 / song.bpm / 4 / this.musicRate;
+    const stepDur = 60 / song.bpm / 4 / this.tempo;
     // After a long stall, carry on from now instead of playing every missed note at once
     if (this.seqNextTime < ctx.currentTime - 0.3) this.seqNextTime = ctx.currentTime;
     while (this.seqNextTime < ctx.currentTime + 0.12) {
-      song.step(this.seqStep, this.seqNextTime, stepDur, this.musicRate, (f, d, type, vol) =>
-        this.note(f, this.seqNextTime, d, type, vol, this.musicGain),
-      );
+      const when = this.seqNextTime;
+      song.step(this.seqStep, stepDur, this.pitch, {
+        note: (f, d, type, vol, echo) => this.note(f, when, d, type, vol, this.musicGain, undefined, echo),
+        swell: (f, d, vol) => this.swell(f, when, d, vol),
+        growl: (f, d, vol) => this.growl(f, when, d, vol),
+      }, this.intensity);
       this.seqNextTime += stepDur;
       this.seqStep++;
     }
   }
 
+  // ── The hall: the echoing room behind the built-in music ──
+  private openHall(song: Song) {
+    const ctx = this.ctx!;
+    const input = ctx.createGain();
+    const out = ctx.createGain();
+    const cut = ctx.createBiquadFilter(); // keep the low notes out, or it turns to mud
+    cut.type = 'highpass';
+    cut.frequency.value = 220;
+    input.connect(cut);
+
+    // Echoes in time with the tune, bouncing left and right
+    const echoTime = (60 / song.bpm / 4) * 3;
+    const left = ctx.createDelay(2);
+    const right = ctx.createDelay(2);
+    left.delayTime.value = echoTime;
+    right.delayTime.value = echoTime;
+    const again = ctx.createGain();
+    again.gain.value = 0.4;
+    const soft = ctx.createBiquadFilter();
+    soft.type = 'lowpass';
+    soft.frequency.value = 2200;
+    const sides = ctx.createChannelMerger(2);
+    cut.connect(soft).connect(left);
+    left.connect(right);
+    right.connect(again).connect(left);
+    left.connect(sides, 0, 0);
+    right.connect(sides, 0, 1);
+    const echoes = ctx.createGain();
+    echoes.gain.value = 0.3;
+    sides.connect(echoes).connect(out);
+
+    const room = ctx.createConvolver();
+    room.buffer = this.room(song.room);
+    const roomGain = ctx.createGain();
+    roomGain.gain.value = 0.9;
+    cut.connect(room).connect(roomGain).connect(out);
+    echoes.connect(room);
+
+    // Growling notes are pushed through this until they crackle a little
+    const drive = ctx.createWaveShaper();
+    drive.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 9) / 9);
+    drive.oversample = '2x';
+    drive.connect(out);
+
+    out.connect(this.musicGain);
+    this.hall = { in: input, out, drive, delays: [left, right], echoTime };
+  }
+
+  /** The sound of an empty room: noise that fades away and gets darker, starting just after the note. */
+  private room(seconds: number): AudioBuffer {
+    const ctx = this.ctx!;
+    const made = this.rooms.get(seconds);
+    if (made) return made;
+    const len = Math.ceil(ctx.sampleRate * seconds);
+    const wait = Math.ceil(ctx.sampleRate * 0.03);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const data = buf.getChannelData(c);
+      let y = 0;
+      for (let i = wait; i < len; i++) {
+        const t = (i - wait) / (len - wait);
+        y += (Math.random() * 2 - 1 - y) * (0.6 - 0.5 * t);
+        data[i] = y * Math.pow(10, -3 * t);
+      }
+    }
+    this.rooms.set(seconds, buf);
+    return buf;
+  }
+
+  private closeHall() {
+    if (!this.hall || !this.ctx) return;
+    const { out } = this.hall;
+    this.hall = null;
+    out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.15);
+    window.setTimeout(() => out.disconnect(), 1500);
+  }
+
+  /** A low, buzzy chord note that rises slowly and sinks again. */
+  private swell(freq: number, when: number, dur: number, vol: number) {
+    if (!this.hall) return;
+    const ctx = this.ctx!;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(180, when);
+    filter.frequency.linearRampToValueAtTime(700, when + dur * 0.55);
+    filter.frequency.linearRampToValueAtTime(180, when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(vol, when + dur * 0.55);
+    g.gain.linearRampToValueAtTime(0, when + dur);
+    filter.connect(g).connect(this.hall.out); // so it fades with the hall when the music stops
+    for (const cents of [-6, 6]) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.value = freq;
+      osc.detune.value = cents;
+      osc.connect(filter);
+      osc.start(when);
+      osc.stop(when + dur + 0.02);
+    }
+  }
+
+  /** A short, snarling bass note: three buzzy waves, opened wide and snapped shut. */
+  private growl(freq: number, when: number, dur: number, vol: number) {
+    if (!this.hall) return;
+    const ctx = this.ctx!;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.value = 5;
+    filter.frequency.setValueAtTime(2600, when);
+    filter.frequency.exponentialRampToValueAtTime(350, when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(vol, when + 0.004);
+    g.gain.setValueAtTime(vol, when + dur * 0.5);
+    g.gain.linearRampToValueAtTime(0, when + dur);
+    filter.connect(g).connect(this.hall.drive);
+    for (const [type, f, cents] of [['sawtooth', freq, -9], ['sawtooth', freq, 9], ['square', freq / 2, 0]] as const) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = f;
+      osc.detune.value = cents;
+      osc.connect(filter);
+      osc.start(when);
+      osc.stop(when + dur + 0.02);
+    }
+  }
+
   // ── Synth helpers ──
-  private note(freq: number, when: number, dur: number, type: OscillatorType, vol: number, out: AudioNode, slideTo?: number) {
+  private note(freq: number, when: number, dur: number, type: OscillatorType, vol: number, out: AudioNode, slideTo?: number, echo = 0) {
     const ctx = this.ctx!;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
@@ -234,6 +462,12 @@ class AudioManager {
     g.gain.setValueAtTime(vol, when);
     g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
     osc.connect(g).connect(out);
+    // The echo is separate, so the note itself stays short and crisp
+    if (echo && this.hall) {
+      const send = ctx.createGain();
+      send.gain.value = echo;
+      g.connect(send).connect(this.hall.in);
+    }
     osc.start(when);
     osc.stop(when + dur + 0.02);
   }
@@ -288,11 +522,14 @@ const SYNTH: Record<string, (s: Synth, rate: number) => void> = {
     s.tone(1400, 0.05, 'square', 0.1);
     s.tone(700, 0.08, 'triangle', 0.15);
   },
+  'sfx-zombie-hit': (s) => s.tone(260, 0.05, 'triangle', 0.13, 0, 150),
   'sfx-player-die': (s) => {
     s.noise(0.9, 0.45, 3000, 0, 100);
     s.tone(420, 0.8, 'sawtooth', 0.18, 0, 40);
   },
   'sfx-powerup': (s) => [523, 659, 784, 1047].forEach((f, i) => s.tone(f, 0.12, 'square', 0.1, i * 0.06)),
+  'sfx-combo': (s, r) => [523, 659, 880].forEach((f, i) => s.tone(f * r, 0.12, 'square', 0.09, i * 0.06, f * r * 1.15)),
+  'sfx-extra-life': (s) => [659, 784, 1319, 1047, 1175, 1568].forEach((f, i) => s.tone(f, 0.16, 'square', 0.1, i * 0.09)),
   'sfx-cheeseburger': (s) => [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => s.tone(f, 0.14, 'square', 0.1, i * 0.07)),
   'sfx-hammer': (s) => {
     s.noise(0.25, 0.5, 900, 0, 120);
@@ -340,6 +577,12 @@ const SYNTH: Record<string, (s: Synth, rate: number) => void> = {
     s.noise(0.4, 0.4, 4000, 0, 300);
     s.tone(700, 0.3, 'square', 0.1, 0, 90);
   },
+  'sfx-rock-hit': (s) => s.noise(0.06, 0.14, 900, 0, 300),
+  'sfx-rock-break': (s) => {
+    s.noise(0.45, 0.42, 1500, 0, 90);
+    s.noise(0.25, 0.2, 3200, 0.05, 500);
+    s.tone(130, 0.35, 'triangle', 0.22, 0, 45);
+  },
   'sfx-pede-charge': (s) => [0, 0.12, 0.24, 0.36, 0.48].forEach((t, i) => s.tone(180 + i * 70, 0.1, 'sawtooth', 0.14, t)),
   'sfx-pede-pop': (s) => {
     s.noise(0.18, 0.3, 1600, 0, 200);
@@ -353,9 +596,10 @@ const SYNTH: Record<string, (s: Synth, rate: number) => void> = {
     s.noise(0.3, 0.35, 2200, 0, 150);
     s.tone(900, 0.25, 'square', 0.09, 0, 120);
   },
+  // Warming up; once it's on, beamHum takes over
   'sfx-beam': (s) => {
-    for (let i = 0; i < 8; i++) s.tone(220, 0.4, 'sawtooth', 0.05, i * 0.4, 330);
-    s.tone(110, 3.2, 'sine', 0.2, 0, 140);
+    for (let i = 0; i < 6; i++) s.tone(130 + i * 40, 0.2, 'sawtooth', 0.05, i * 0.15, 260 + i * 70);
+    s.tone(60, 1, 'sine', 0.25, 0, 165);
   },
   'sfx-pod-drop': (s) => s.tone(1000, 0.7, 'sine', 0.2, 0, 180),
   'sfx-pod-hatch': (s) => {
@@ -366,6 +610,23 @@ const SYNTH: Record<string, (s: Synth, rate: number) => void> = {
     s.noise(0.9, 0.5, 3000, 0, 80);
     s.tone(1300, 0.2, 'square', 0.08, 0, 700);
     s.tone(200, 0.9, 'sawtooth', 0.2, 0.1, 1200);
+  },
+  'sfx-taco-spin': (s) => {
+    for (let i = 0; i < 9; i++) s.tone(260 + i * 45, 0.22, 'triangle', 0.16, i * 0.12, 700 + i * 60);
+    s.noise(1.2, 0.2, 400, 0, 3500);
+  },
+  'sfx-taco-crack': (s) => {
+    [0, 0.09, 0.16, 0.27].forEach((t, i) => s.noise(0.09, 0.5, 5000 - i * 700, t, 900));
+    s.tone(220, 0.5, 'sawtooth', 0.16, 0.1, 60);
+  },
+  'sfx-taco-empty': (s) => {
+    for (let i = 0; i < 10; i++) s.tone(520 - i * 30, 0.12, 'sine', 0.2, i * 0.17, 140);
+    s.noise(1.8, 0.18, 1500, 0, 300);
+  },
+  'sfx-taco-power': (s) => [523, 659, 784, 1047, 1319, 1047, 1319, 1568, 2093].forEach((f, i) => s.tone(f, i === 8 ? 0.4 : 0.12, 'square', 0.1, i * 0.08)),
+  'sfx-burn': (s) => {
+    s.noise(1.1, 0.4, 900, 0, 5000);
+    s.tone(300, 0.9, 'sawtooth', 0.12, 0, 1100);
   },
   'sfx-warp-in': (s) => {
     s.tone(80, 0.9, 'sawtooth', 0.12, 0, 1400);
@@ -403,11 +664,25 @@ const SYNTH: Record<string, (s: Synth, rate: number) => void> = {
     [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => s.tone(f, i === 6 ? 0.5 : 0.13, 'square', 0.12, i * 0.12)),
 };
 
-// Placeholder chiptune music — replaced by music-*.mp3 files.
-type NoteFn = (freq: number, dur: number, type: OscillatorType, vol: number) => void;
+// The built-in music. A music-*.mp3 file with the same name plays instead.
+interface Hall {
+  in: GainNode;
+  out: GainNode;
+  drive: WaveShaperNode;
+  delays: DelayNode[];
+  echoTime: number;
+}
+interface Players {
+  note: (freq: number, dur: number, type: OscillatorType, vol: number, echo?: number) => void;
+  swell: (freq: number, dur: number, vol: number) => void;
+  growl: (freq: number, dur: number, vol: number) => void;
+}
 interface Song {
   bpm: number;
-  step: (i: number, when: number, stepDur: number, rate: number, note: NoteFn) => void;
+  /** How long the echoing room behind it rings, in seconds. */
+  room: number;
+  /** `rate`: 1 = normal, higher = higher notes. `intensity`: 0 to 1, how desperate the boss fight is. */
+  step: (i: number, stepDur: number, rate: number, play: Players, intensity: number) => void;
 }
 
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
@@ -415,34 +690,85 @@ const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 const SONGS: Record<MusicName, Song> = {
   'music-menu': {
     bpm: 84,
-    step: (i, _w, d, rate, note) => {
+    room: 2.6,
+    step: (i, d, rate, { note, swell }) => {
       const chords = [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59]];
       const ch = chords[Math.floor(i / 16) % 4];
-      if (i % 2 === 0) note(hz(ch[(i / 2) % 3]) * rate, d * 2.5, 'triangle', 0.12);
-      if (i % 16 === 0) note(hz(ch[0] - 24) * rate, d * 14, 'sine', 0.25);
+      // The tune never changes; the space around it grows over four rounds, then starts again
+      const round = Math.floor(i / 64) % 4;
+      if (i % 2 === 0) {
+        const f = hz(ch[(i / 2) % 3]) * rate;
+        note(f, d * 2.5, 'triangle', 0.12, 1);
+        // A tiny bright tick on top keeps each note short and clear inside the echo
+        note(f * 2, d * 0.9, 'triangle', 0.035, 0.6);
+        // From the second round, every third note also rings an octave up
+        if (round > 0 && (i / 2) % 3 === 0) note(f * 2, d * 2, 'triangle', 0.03, 2);
+      }
+      if (i % 16 === 0) {
+        note(hz(ch[0] - 24) * rate, d * 14, 'sine', 0.25);
+        note(hz(ch[0] - 12) * rate, d * 12, 'triangle', 0.05); // so the bass can be heard on small speakers
+        if (round > 1) {
+          swell(hz(ch[0] - 12) * rate, d * 16, 0.03);
+          swell(hz(ch[0] - 5) * rate, d * 16, 0.02);
+        }
+      }
     },
   },
   'music-level': {
     bpm: 138,
-    step: (i, _w, d, rate, note) => {
+    room: 1.6,
+    step: (i, d, rate, { note, swell }) => {
       const bass = [45, 45, 57, 45, 48, 48, 60, 48, 43, 43, 55, 43, 40, 40, 52, 47];
       const lead = [69, 0, 72, 0, 76, 0, 74, 72, 67, 0, 71, 0, 74, 72, 71, 0];
       const bar = Math.floor(i / 16) % 4;
-      if (i % 2 === 0) note(hz(bass[(i / 2) % 16]) * rate, d * 1.6, 'square', 0.1);
+      const round = Math.floor(i / 64) % 4; // builds over four rounds, like the menu
+      if (i % 2 === 0) {
+        const f = hz(bass[(i / 2) % 16]) * rate;
+        note(f, d * 1.6, 'square', 0.1, 0.12);
+        note(f, d * 1.8, 'triangle', 0.05); // rounder and fuller underneath
+        note(f / 2, d * 1.8, 'sine', 0.07);
+      }
       const l = lead[i % 16];
-      if (bar >= 2 && l) note(hz(l) * rate, d * 1.4, 'square', 0.05);
-      if (i % 4 === 2) note(4000 * rate, 0.03, 'square', 0.015);
+      if (bar >= 2 && l) {
+        note(hz(l) * rate, d * 1.4, 'square', 0.055, 1.4);
+        if (round > 0) note(hz(l + 12) * rate, d * 1.4, 'triangle', 0.035, 2);
+      }
+      if (i % 4 === 2) note(4000 * rate, 0.03, 'square', 0.015, 0.5);
+      if (round > 1 && i % 8 === 0) {
+        const root = [45, 48, 43, 40][(i / 8) % 4];
+        swell(hz(root) * rate, d * 8, 0.025);
+        swell(hz(root + 7) * rate, d * 8, 0.018);
+      }
     },
   },
   'music-boss': {
     bpm: 168,
-    step: (i, _w, d, rate, note) => {
+    room: 1.3,
+    step: (i, d, rate, { note, swell, growl }, intensity) => {
       const bass = [40, 40, 52, 40, 41, 41, 53, 41, 40, 40, 52, 40, 46, 45, 44, 43];
-      note(hz(bass[i % 16]) * rate, d * 0.9, 'sawtooth', 0.09);
-      if (i % 4 === 0) note(55 * rate, d * 2, 'sine', 0.35);
+      const round = Math.floor(i / 64) % 4;
+      const f = hz(bass[i % 16]) * rate;
+      note(f, d * 0.9, 'sawtooth', 0.09, 0.15);
+      growl(f, d * 0.85, 0.09);
+      if (i % 4 === 0) {
+        note(55 * rate, d * 2, 'sine', 0.35);
+        note(110 * rate, d * 1.5, 'triangle', 0.08); // so the heartbeat can be heard on small speakers
+      }
       const lead = [76, 75, 76, 79, 76, 75, 72, 0];
       const l = lead[Math.floor(i / 2) % 8];
-      if (Math.floor(i / 32) % 2 === 1 && l && i % 2 === 0) note(hz(l) * rate, d * 1.8, 'square', 0.045);
+      if (Math.floor(i / 32) % 2 === 1 && l && i % 2 === 0) {
+        note(hz(l) * rate, d * 1.8, 'square', 0.11, 0.8);
+        note(hz(l) * rate * 1.006, d * 1.8, 'sawtooth', 0.09, 0.5); // slightly out of tune, for a nasty edge
+        if (round > 0) note(hz(l - 12) * rate, d * 1.8, 'sawtooth', 0.05, 0.4);
+      }
+      // The more hectic it gets, the more joins in, fading in slowly: a soft ticking, then a second heartbeat
+      if (intensity > 0.25 && i % 2 === 1) note(3600 * rate, 0.03, 'square', 0.016 * (intensity - 0.25) / 0.75, 0.3);
+      if (intensity > 0.5 && i % 4 === 2) note(55 * rate, d * 1.4, 'sine', 0.26 * (intensity - 0.5) / 0.5);
+      // One low chord held under everything: the bass creeping past it is what sounds wrong
+      if (round > 1 && i % 16 === 0) {
+        swell(hz(40) * rate, d * 16, 0.05);
+        swell(hz(47) * rate, d * 16, 0.035);
+      }
     },
   },
 };

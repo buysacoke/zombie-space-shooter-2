@@ -189,7 +189,7 @@ function pedeHead(g: G, blink: boolean) {
 }
 
 /** One piece of the Zombipede's body, heading right. The legs swap between the two frames. */
-function pedeSegment(g: G, step: boolean) {
+function pedeSegment(g: G, step: boolean, armored = false) {
   const k = step ? 10 : -10;
   for (const [w, color] of [[13, OUTLINE], [6, 0xffd84a]]) {
     g.lineStyle(w, color);
@@ -198,8 +198,9 @@ function pedeSegment(g: G, step: boolean) {
   g.fillStyle(OUTLINE).fillCircle(60, 60, 42);
   g.fillStyle(0x6f9e35).fillCircle(60, 60, 36);
   g.fillStyle(OUTLINE).fillEllipse(60, 60, 50, 66);
-  g.fillStyle(0x7a45c0).fillEllipse(60, 60, 42, 58);
-  g.fillStyle(0xa678e8).fillEllipse(66, 48, 16, 22);
+  g.fillStyle(armored ? 0x7d8590 : 0x7a45c0).fillEllipse(60, 60, 42, 58);
+  g.fillStyle(armored ? 0xc3cad3 : 0xa678e8).fillEllipse(66, 48, 16, 22);
+  if (armored) g.fillStyle(0x3a3f47).fillCircle(60, 38, 4).fillCircle(60, 82, 4).fillCircle(74, 66, 4);
   g.fillStyle(0xf4f0d8).fillTriangle(38, 52, 38, 68, 20, 60);
 }
 
@@ -219,4 +220,6 @@ export const ZOMBIE_ART: Record<string, Art> = {
   'boss-zombipede-b': [260, 260, (g) => pedeHead(g, true)],
   'zombipede-segment': [120, 120, (g) => pedeSegment(g, false)],
   'zombipede-segment-b': [120, 120, (g) => pedeSegment(g, true)],
+  'zombipede-segment-armored': [120, 120, (g) => pedeSegment(g, false, true)],
+  'zombipede-segment-armored-b': [120, 120, (g) => pedeSegment(g, true, true)],
 };

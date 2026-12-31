@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taco boss mockup</title>
+<style>
+@font-face { font-family: 'Press Start 2P'; src: url(data:font/woff2;base64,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) format('woff2'); }
+* { box-sizing: border-box; }
+body { margin: 0; background: #05060c; color: #dfe6f2; font: 13px/1.8 'Press Start 2P', monospace; }
+main { max-width: 1280px; margin: 0 auto; padding: 16px; }
+canvas#game { display: block; width: 100%; aspect-ratio: 1280 / 800; background: #000; }
+nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin: 12px 0 36px; }
+button { font: inherit; font-size: 11px; color: #fff; background: #44506a; border: 2px solid #b6ff9a; padding: 12px 8px; cursor: pointer; }
+button[aria-pressed=true] { background: #a8401c; }
+button:focus-visible { outline: 3px solid #fff; }
+h2 { color: #ffd45a; font-size: 18px; font-weight: 400; margin: 0 0 16px; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 36px; }
+.card { background: #14182a; border: 2px solid #3a4568; padding: 14px; font-size: 11px; }
+.card canvas { display: block; width: 100%; height: 130px; object-fit: contain; margin-bottom: 10px; }
+.looks .card canvas { height: 210px; }
+.card b { display: block; font-weight: 400; font-size: 13px; color: #fff; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<main>
+<canvas id="game" width="1280" height="800" aria-label="Animated mockup of the Taco boss fight"></canvas>
+<nav id="nav"></nav>
+<h2>THE FIVE BARFS</h2>
+<div class="row" id="foods"></div>
+<h2>THREE LOOKS</h2>
+<div class="row looks" id="looks"></div>
+</main>
+<script>
+'use strict';
+// Taco boss mockup. Not part of the game: a picture book of ideas, drawn the way the game draws its sprites.
+const TAU = Math.PI * 2, OUT = '#0b0b14';
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// ── Shapes ──
+function shape(c, path, fill, ol = 0) {
+  c.beginPath(); path(c); c.closePath();
+  if (ol) { c.lineJoin = 'round'; c.lineWidth = ol * 2; c.strokeStyle = OUT; c.stroke(); }
+  if (fill) { c.fillStyle = fill; c.fill(); }
+}
+const circ = (c, x, y, r, f, ol) => shape(c, (p) => p.arc(x, y, r, 0, TAU), f, ol);
+const ell = (c, x, y, w, h, f, ol, rot = 0) => shape(c, (p) => p.ellipse(x, y, w / 2, h / 2, rot, 0, TAU), f, ol);
+const poly = (c, pts, f, ol) => shape(c, (p) => pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))), f, ol);
+const rr = (c, x, y, w, h, r, f, ol) => shape(c, (p) => p.roundRect(x, y, w, h, r), f, ol);
+const line = (c, pts, col, w) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = col; c.stroke(); };
+const at = (c, x, y, rot, s, fn) => { c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); fn(c); c.restore(); };
+const ring = (r, n, f) => Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU, d = r * f(a); return [Math.cos(a) * d, Math.sin(a) * d]; });
+
+// ── Food (each about 60 wide, centered on 0,0) ──
+const FOOD = {
+  meatball(c) {
+    poly(c, ring(27, 48, (a) => 1 + 0.06 * Math.sin(a * 9) + 0.04 * Math.sin(a * 5 + 1)), '#7a3f1f', 5);
+    poly(c, ring(20, 40, (a) => 1 + 0.07 * Math.sin(a * 7 + 2)).map(([x, y]) => [x - 3, y - 4]), '#9c5a30');
+    for (const [x, y, r] of [[-10, 8, 4], [9, -3, 5], [2, 14, 3], [13, 11, 3], [-3, -13, 3]]) circ(c, x, y, r, '#5a2c14');
+    ell(c, -10, -11, 13, 7, '#d08a55', 0, -0.6);
+  },
+  cheese(c) {
+    rr(c, -28, -17, 56, 34, 5, '#ffb01f', 5);
+    rr(c, -28, -17, 56, 11, 4, '#ffd95a');
+    for (const [x, y, r] of [[-13, 5, 6], [9, 1, 5], [18, 11, 3.5], [0, 12, 3]]) circ(c, x, y, r, '#d9860a');
+  },
+  lettuce(c) {
+    poly(c, ring(27, 90, (a) => 1 + 0.13 * Math.sin(a * 11) + 0.06 * Math.sin(a * 4)), '#3f9a2a', 5);
+    poly(c, ring(20, 70, (a) => 1 + 0.12 * Math.sin(a * 9 + 1)), '#7fd63f');
+    line(c, [[-18, 10], [0, 0], [19, -9]], '#d8ff9a', 4);
+    line(c, [[-6, 3], [-8, -11]], '#d8ff9a', 2.5); line(c, [[5, -2], [10, 11]], '#d8ff9a', 2.5);
+  },
+  tomato(c) {
+    circ(c, 0, 0, 27, '#d3201c', 5); circ(c, 0, 0, 21, '#ff5a45');
+    for (let i = 0; i < 5; i++) at(c, 0, 0, (i / 5) * TAU, 1, () => { ell(c, 12, 0, 13, 11, '#c7281f'); ell(c, 11, -2, 4, 3, '#ffe08a'); ell(c, 14, 2, 4, 3, '#ffe08a'); });
+    circ(c, 0, 0, 4, '#ffb09a');
+  },
+  sauce(c) {
+    poly(c, [[-7, -34], [7, -34], [8, -14], [17, -4], [17, 30], [13, 35], [-13, 35], [-17, 30], [-17, -4], [-8, -14]], '#d3201c', 5);
+    rr(c, -9, -46, 18, 15, 3, '#2f9e3a', 5); rr(c, -9, -46, 18, 5, 2, '#7fe07a');
+    rr(c, -17, 2, 34, 22, 0, '#fff1c2');
+    poly(c, [[0, 3], [7, 12], [5, 21], [-5, 21], [-7, 12]], '#ff6a00'); poly(c, [[0, 11], [3, 16], [2, 21], [-2, 21], [-3, 16]], '#ffe14a');
+    rr(c, -13, -4, 5, 32, 2, 'rgba(255,255,255,.35)');
+  },
+};
+
+// ── The Taco (340 x 250; the face sits on the front shell) ──
+const dome = (grow = 0, up = 0) => {
+  const pts = [];
+  for (let i = 0; i <= 50; i++) { const a = Math.PI + (i / 50) * Math.PI; pts.push([170 + Math.cos(a) * (142 + grow), 214 - up + Math.sin(a) * (160 + grow)]); }
+  pts.push([170 + 136 + grow, 226 - up + grow], [170, 232 - up + grow], [170 - 136 - grow, 226 - up + grow]);
+  return pts;
+};
+// Around the edge, left to right, in the same order as the sketch: [angle, food, size]
+const TOPPINGS = [[184, 'tomato', 1.15], [197, 'cheese', .6], [207, 'lettuce', .95], [217, 'cheese', .6], [226, 'lettuce', 1], [236, 'cheese', .7],
+  [246, 'lettuce', 1.05], [257, 'tomato', 1.05], [268, 'cheese', .85], [279, 'lettuce', 1.05], [291, 'lettuce', 1.1], [308, 'meatball', 1.1],
+  [321, 'lettuce', 1], [332, 'cheese', .7], [343, 'tomato', 1], [355, 'tomato', .9]];
+
+/** look: normal, mad (half health) or foil (armored repeat). open: 0..1 mouth. t: time, so the toppings jiggle. */
+function taco(c, look = 'normal', open = 0, t = 0) {
+  const mad = look === 'mad', foil = look === 'foil';
+  poly(c, dome(-2, 16), '#a8641a', 6);
+  for (const [deg, food, s] of TOPPINGS) {
+    const a = (deg / 180) * Math.PI, hop = Math.sin(t * (mad ? 16 : 5) + deg) * (mad ? 4 : 2);
+    at(c, 170 + Math.cos(a) * (146 + hop), 208 + Math.sin(a) * (164 + hop), a + Math.PI / 2, s, FOOD[food]);
+  }
+  poly(c, dome(), mad ? '#e8842a' : '#f2b23e', 6);
+  c.save(); c.beginPath(); dome().forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.clip();
+  ell(c, 150, 150, 230, 210, mad ? '#f59a3c' : '#ffcb5e');
+  for (const [x, y, w] of [[62, 176, 20], [96, 92, 15], [252, 92, 22], [276, 168, 15], [170, 72, 13], [214, 206, 16], [120, 212, 13], [292, 206, 11]]) { ell(c, x, y, w, w * .7, mad ? '#c25d14' : '#d9932a'); ell(c, x - 2, y - 2, w * .5, w * .3, mad ? '#ffb765' : '#ffe39a'); }
+  c.lineWidth = 7; c.strokeStyle = mad ? '#b9520f' : '#cf8622'; c.beginPath(); c.moveTo(30, 230); c.quadraticCurveTo(170, 238, 310, 230); c.stroke();
+  if (mad) for (const pts of [[[170, 54], [160, 74], [176, 88], [164, 108]], [[60, 122], [80, 132], [76, 150], [94, 160]], [[292, 134], [272, 140], [274, 160], [256, 168]], [[230, 234], [226, 216], [240, 206]]]) { line(c, pts, '#4a1a06', 6); line(c, pts.map(([x, y]) => [x + 3, y + 1]), '#ffd28a', 1.5); }
+  if (foil) {
+    poly(c, [[20, 250], [20, 196], [48, 182], [74, 202], [100, 188], [130, 206], [170, 194], [208, 208], [238, 188], [264, 204], [292, 182], [322, 196], [322, 250]], '#8f9bab');
+    line(c, [[20, 196], [48, 182], [74, 202], [100, 188], [130, 206], [170, 194], [208, 208], [238, 188], [264, 204], [292, 182], [322, 196]], OUT, 5);
+    for (const [x, y, w] of [[40, 200, 26], [92, 206, 30], [150, 214, 34], [222, 212, 30], [284, 202, 26]]) poly(c, [[x, y], [x + w * .6, y + 6], [x + w * .3, y + 24]], '#dbe4ee');
+    for (const [x, y] of [[66, 214], [120, 218], [196, 216], [256, 214]]) line(c, [[x, y], [x + 10, y + 16]], '#5d6878', 3);
+  }
+  c.restore();
+  // Slanted eyes with a point at the outside corner, and slit pupils hanging from the lid
+  for (const side of [-1, 1]) {
+    const x = 170 + side * 62, y = 128, r = 24;
+    c.save(); c.translate(x, y); c.scale(side, 1);
+    const eye = [[14, -30]]; for (let i = 0; i <= 24; i++) { const a = -0.55 + (i / 24) * (Math.PI + 0.75); eye.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    poly(c, eye, mad ? '#ffe14a' : '#fff8dc', 5);
+    c.save(); c.beginPath(); eye.forEach(([p, q], i) => (i ? c.lineTo(p, q) : c.moveTo(p, q))); c.clip();
+    ell(c, 0, -2, 20, 34, mad ? '#ff2a1a' : '#e0581c'); ell(c, 0, -2, 8, 28, '#120405'); circ(c, 4, -8, 3, '#fff');
+    c.restore();
+    line(c, [[16, -33], [-27, -3]], '#5a2408', 8);
+    c.restore();
+  }
+  at(c, 170, 142, 0, .58, FOOD.meatball);
+  // Zigzag grin, or wide open to barf
+  if (open > .05) {
+    const h = 26 + 40 * open, m = 190;
+    ell(c, 170, m, 118 - 16 * open, h, '#2a0505', 5); ell(c, 170, m + h * .22, 62, h * .4, '#c22a2a');
+    for (let i = 0; i < 7; i++) { const x = -42 + i * 14, e = Math.sqrt(1 - (x / 54) ** 2) * h / 2; poly(c, [[170 + x - 7, m - e], [170 + x + 7, m - e], [170 + x, m - e + 13]], '#fff8dc'); poly(c, [[170 + x - 6, m + e], [170 + x + 6, m + e], [170 + x, m + e - 11]], '#fff8dc'); }
+  } else {
+    const top = [], bot = [];
+    for (let i = 0; i <= 24; i++) { const k = i / 24, x = 98 + 144 * k, s = Math.sin(k * Math.PI); top.push([x, 162 + 22 * s]); bot.push([x, 162 + 46 * s]); }
+    poly(c, [...top, ...bot.slice().reverse()], '#2a0505', 5);
+    const z = []; for (let i = 1; i <= 23; i += 2) z.push(i);
+    z.forEach((i) => { if (i + 1 <= 24) { poly(c, [top[i - 1], top[i + 1], [(bot[i][0]), bot[i][1] - 3]], '#fff8dc'); } });
+  }
+}
+function ship(c) {
+  const h = 112, m = 44;
+  poly(c, [[m, 36], [6, h - 24], [82, h - 24]], '#2f5f96', 4); rr(c, 4, h - 39, 8, 16, 1, '#ff3355', 3); rr(c, 76, h - 39, 8, 16, 1, '#ff3355', 3);
+  poly(c, [[m, 36], [6, h - 24], [m, h - 40]], '#4d86c6'); poly(c, [[m, 8], [27, h - 12], [61, h - 12]], '#d6dee8', 4);
+  rr(c, 29, h - 20, 30, 6, 0, '#8b97a6'); ell(c, m, 46, 14, 28, '#33ddff'); ell(c, m - 2, 40, 4, 10, 'rgba(255,255,255,.7)');
+}
+function zombie(c) {
+  circ(c, 44, 44, 43, '#0b2a0b'); circ(c, 44, 44, 40, '#5f9e3a'); circ(c, 28, 24, 10, '#4a7f2c'); circ(c, 62, 62, 8, '#4a7f2c');
+  for (const x of [30, 58]) { circ(c, x, 40, 10, '#111'); circ(c, x, 41, 4, '#ff2a2a'); }
+  rr(c, 26, 56, 36, 12, 0, '#220000'); for (const x of [28, 38, 48]) rr(c, x, 56, 6, 6, 0, '#f4f0d8');
+}
+/** The power-up: a tiny friendly taco in the game's round badge. */
+function pickup(c) {
+  circ(c, 0, 0, 40, OUT); circ(c, 0, 0, 33, '#111122'); c.lineWidth = 5; c.strokeStyle = '#ffd45a'; c.beginPath(); c.arc(0, 0, 33, 0, TAU); c.stroke();
+  for (const [x, y, f] of [[-15, -5, 'lettuce'], [-6, -13, 'tomato'], [5, -13, 'cheese'], [14, -5, 'lettuce']]) at(c, x, y, 0, .3, FOOD[f]);
+  shape(c, (p) => p.arc(0, 13, 22, Math.PI, TAU), '#f2b23e', 3); circ(c, -10, 5, 2, '#d9932a'); circ(c, 9, 8, 2, '#d9932a'); circ(c, 2, 0, 1.6, '#d9932a');
+}
+const sprite = (w, h, fn, k = 2) => { const s = document.createElement('canvas'); s.width = w * k; s.height = h * k; const c = s.getContext('2d'); c.scale(k, k); fn(c); return s; };
+
+// ── Backdrop: wavy blanket stripes in cool colors, so the food stands out ──
+const back = sprite(320, 200, () => {}, 1);
+{
+  const c = back.getContext('2d'), im = c.createImageData(320, 200), W = (n) => Math.sin(n * TAU);
+  const cols = [[30, 60, 170], [18, 130, 150], [30, 60, 170], [120, 30, 150], [70, 20, 120], [215, 40, 140], [70, 20, 120], [120, 30, 150]];
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
+    const u = x / 320, v = y / 200, n = (((v + W(u * 2) * .05 + W(u + v) * .03) * 16) % 16 + 16) % 16, f = n % 1;
+    const dia = Math.abs(((u * 16) % 1) - .5) + Math.abs(f - .5) < .28 && (n | 0) % 4 === 1;
+    im.data.set([...(f < .08 ? [250, 225, 140] : dia ? [255, 200, 90] : cols[(n | 0) % 8]), 255], (y * 320 + x) * 4);
+  }
+  c.putImageData(im, 0, 0);
+}
+// Mirror islands shaped like tortilla chips
+const CHIPS = [[235, 330, .25, 1], [1050, 470, -.5, 1.1], [330, 640, 2.7, .85]];
+
+// ── Demo fight ──
+const cv = document.getElementById('game'), g = cv.getContext('2d');
+const shipImg = sprite(88, 112, ship), zImg = sprite(88, 88, zombie);
+const foodImg = Object.fromEntries(Object.entries(FOOD).map(([k, f]) => [k, sprite(110, 110, (c) => { c.translate(55, 55); f(c); })]));
+const pickImg = sprite(84, 84, (c) => { c.translate(42, 42); pickup(c); });
+
+const ACTS = [
+  { id: 'meatball', name: '1 MEATBALL', len: 6.5, say: 'MEATBALL', sub: 'Rolls straight at you, then breaks into little ones' },
+  { id: 'cheese', name: '2 CHEESE', len: 6.5, say: 'CHEESE', sub: 'Melts where it lands. Sticky cheese slows you down' },
+  { id: 'lettuce', name: '3 LETTUCE', len: 6.5, say: 'LETTUCE', sub: 'Flutters from side to side. Slip through the gaps' },
+  { id: 'tomato', name: '4 TOMATO', len: 6.5, say: 'TOMATO', sub: 'Rings show where it lands, then seeds fly out' },
+  { id: 'sauce', name: '5 HOT SAUCE', len: 7.5, say: 'HOT SAUCE!', sub: 'It chases you. Your ship burns and you lose 2 lives' },
+  { id: 'tornado', name: '6 TACO TORNADO', len: 8, say: 'TACO TORNADO', sub: 'Spins across the screen and flings food in a spiral' },
+  { id: 'crack', name: '7 SHELL CRACKS', len: 7.5, say: 'EXTRA SPICY', sub: 'Half health: the shell cracks and it barfs a mix' },
+  { id: 'reward', name: '8 TACO POWER-UP', len: 9.5, say: '', sub: '' },
+];
+let act = 0, auto = true, t = 0, clock = 0, s;
+function start(i) {
+  act = i; t = 0;
+  s = { boss: { x: 640, y: 285, rot: 0, open: 0, look: ACTS[i].id === 'reward' ? 'mad' : 'normal', dead: false }, ship: { x: 640, y: 650, burn: 0, dead: 0 }, shots: [], bits: [], pud: [], rings: [], zs: [], lives: 4, hp: [.94, .88, .8, .73, .65, .6, .54, .03][i], done: {}, shake: 0, flash: 0, spin: 0, note: null };
+  [...document.querySelectorAll('nav button')].forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+}
+const once = (k, when, fn) => { if (t >= when && !s.done[k]) { s.done[k] = 1; fn(); } };
+const shot = (food, x, y, a, v, o = {}) => s.shots.push({ food, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: rand(0, 6), vr: rand(-5, 5), age: 0, size: .95, ...o });
+const mouth = () => [s.boss.x, s.boss.y + 52];
+const toShip = (x, y) => Math.atan2(s.ship.y - y, s.ship.x - x);
+const burst = (x, y, cols, n, v = 260) => { for (let i = 0; i < n; i++) { const a = rand(0, TAU), q = rand(.2, 1) * v; s.bits.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, life: rand(.4, .9), age: 0, r: rand(3, 8), col: cols[i % cols.length] }); } };
+const barf = (k, when, fn) => { once(k, when, () => { s.barfing = .45; fn(...mouth()); }); };
+
+function sim(dt) {
+  t += dt; clock += dt;
+  const id = ACTS[act].id, b = s.boss, sh = s.ship;
+  s.barfing = Math.max(0, (s.barfing || 0) - dt); s.shake = Math.max(0, s.shake - dt); s.flash = Math.max(0, s.flash - dt * 2);
+  if (id !== 'tornado' && !b.dead) { b.x = 640 + Math.sin(t * .8) * 60; b.y = 285 + Math.sin(t * 1.7) * 10; }
+  b.open += ((s.barfing > 0 ? 1 : 0) - b.open) * Math.min(1, dt * 16);
+  if (id !== 'sauce' && id !== 'reward') { const goal = 640 + Math.sin(t * 1.25) * 250; sh.x += (goal - sh.x) * Math.min(1, dt * 4) * (s.pud.some((p) => p.r > 60 && Math.hypot(p.x - sh.x, p.y - sh.y) < p.r) ? .3 : 1); }
+
+  if (id === 'meatball') for (let i = 0; i < 3; i++) barf('m' + i, 1.2 + i * 1.2, (x, y) => shot('meatball', x, y, toShip(x, y) + (i - 1) * .12, 300, { size: 1.35, vr: 7, split: .95 }));
+  if (id === 'cheese') for (let i = 0; i < 2; i++) barf('c' + i, 1.2 + i * 1.6, (x, y) => { for (let j = -1; j <= 1; j++) shot('cheese', x, y, Math.PI / 2 + j * .62 + (i ? .3 : 0), 360, { size: 1.1, melt: rand(.75, .95) }); });
+  if (id === 'lettuce') for (let i = 0; i < 3; i++) barf('l' + i, 1.2 + i * 1.1, (x, y) => { for (let j = 0; j < 6; j++) shot('lettuce', x, y, Math.PI / 2 + (j - 2.5) * .36 + (i % 2) * .18, 190, { size: 1.05, flutter: j * 1.1, vr: 2 }); });
+  if (id === 'tomato') for (let i = 0; i < 4; i++) barf('t' + i, 1.2 + i * .75, (x, y) => { const tx = clamp(sh.x + [0, -170, 190, 40][i], 80, 1200), ty = [650, 590, 610, 540][i]; s.rings.push({ x: tx, y: ty, age: 0, life: 1.15 }); shot('tomato', x, y, 0, 0, { size: 1.25, lob: { x0: x, y0: y, x1: tx, y1: ty, d: 1.15 } }); });
+  if (id === 'sauce') {
+    if (t < 4) sh.x += ((640 + Math.sin(t * 2.1) * 300) - sh.x) * Math.min(1, dt * 4);
+    barf('s', 1.3, (x, y) => shot('sauce', x, y, Math.PI / 2, 190, { size: 1.2, vr: 0, rot: 0, chase: true }));
+    if (sh.burn > 0) { sh.burn += dt; sh.x += Math.sin(t * 22) * 2.5; }
+  }
+  if (id === 'tornado') {
+    const on = clamp((t - .8) / 1, 0, 1) * clamp((7.4 - t) / .8, 0, 1); s.spin = on;
+    b.rot = (b.rot || 0) + dt * 24 * on; if (on === 0 && t > 7) b.rot = 0;
+    const k = clamp((t - 1.6) / 5.4, 0, 1); b.x = 640 + Math.sin(k * TAU) * 360; b.y = 300 + Math.sin(k * TAU * 2) * 130;
+    if (on > .9) { s.fling = (s.fling || 0) - dt; if (s.fling <= 0) { s.fling = .11; s.n = (s.n || 0) + 1; for (const h of [0, Math.PI]) shot(['meatball', 'cheese', 'lettuce', 'tomato'][s.n % 4], b.x, b.y, s.n * .42 + h, 270, { size: .8 }); } }
+  }
+  if (id === 'crack') {
+    once('k', 1.4, () => { b.look = 'mad'; s.hp = .5; s.shake = .7; s.flash = 1; burst(b.x, b.y, ['#f2b23e', '#ffcb5e', '#a8641a'], 70, 420); });
+    if (t < 1.4) s.shake = .1;
+    for (let i = 0; i < 4; i++) barf('x' + i, 2.6 + i * .95, (x, y) => ['meatball', 'cheese', 'lettuce', 'tomato', 'lettuce'].forEach((f, j) => shot(f, x, y, Math.PI / 2 + (j - 2) * .34 + (i % 2) * .17, 310, { size: 1 })));
+  }
+  if (id === 'reward') {
+    sh.x += (640 - sh.x) * Math.min(1, dt * 2);
+    if (t < 1.3) { s.shake = .1; if (Math.random() < .3) burst(b.x + rand(-120, 120), b.y + rand(-70, 70), ['#ffd45a', '#ff7a1a', '#fff'], 8, 200); }
+    once('die', 1.3, () => { b.dead = true; s.hp = 0; s.flash = 1; s.shake = .6; burst(b.x, b.y, ['#f2b23e', '#ffcb5e', '#d9932a'], 120, 560); for (let i = 0; i < 22; i++) shot(['meatball', 'cheese', 'lettuce', 'tomato'][i % 4], b.x, b.y, (i / 22) * TAU, rand(260, 520), { size: .8 }); s.gift = { x: b.x, y: b.y }; });
+    if (s.gift) { s.gift.y = Math.min(650, s.gift.y + dt * 120); s.gift.x += (640 - s.gift.x) * dt; if (s.gift.y > 595) { s.gift = null; s.flash = .7; burst(sh.x, sh.y, ['#ffd45a', '#fff', '#7fd63f', '#ff5a45'], 50, 330); s.note = 'TACO TIME!'; s.easy = true; for (let i = 0; i < 9; i++) s.zs.push({ x: 330 + i * 105, y: -60 - (i % 3) * 70, p: i }); } }
+    s.zs.forEach((z) => { z.y += dt * 45; z.x += Math.sin(t * 1.5 + z.p) * .4; });
+  }
+
+  for (const p of s.shots) {
+    p.age += dt; p.rot += p.vr * dt;
+    if (p.lob) {
+      const k = Math.min(1, p.age / p.lob.d); p.x = p.lob.x0 + (p.lob.x1 - p.lob.x0) * k; p.y = p.lob.y0 + (p.lob.y1 - p.lob.y0) * k - Math.sin(k * Math.PI) * 190; p.grow = 1 + Math.sin(k * Math.PI) * .5;
+      if (k >= 1) { p.gone = true; s.shake = .15; s.pud.push({ x: p.x, y: p.y, r: 50, col: '#d3201c', hi: '#ff5a45', age: 0, life: 1.6 }); burst(p.x, p.y, ['#ff5a45', '#ffe08a'], 16, 220); for (let i = 0; i < 8; i++) shot('seed', p.x, p.y, (i / 8) * TAU, 250); }
+      continue;
+    }
+    if (p.chase) { const a = toShip(p.x, p.y), v = 200 + p.age * 45; p.vx += (Math.cos(a) * v - p.vx) * dt * 2.6; p.vy += (Math.sin(a) * v - p.vy) * dt * 2.6; p.rot = Math.sin(p.age * 9) * .3; if (Math.random() < .7) s.bits.push({ x: p.x + rand(-8, 8), y: p.y - 30, vx: rand(-30, 30), vy: rand(-90, -30), life: .6, age: 0, r: rand(5, 11), col: Math.random() < .5 ? '#ff7a1a' : '#ffe14a' });
+      if (Math.hypot(p.x - sh.x, p.y - sh.y) < 48) { p.gone = true; sh.burn = .01; s.lives -= 2; s.shake = .5; s.flash = .6; s.note = '2 LIVES LOST!'; burst(p.x, p.y, ['#ff3a1a', '#ff7a1a', '#ffe14a'], 60, 380); } }
+    p.x += (p.vx + (p.flutter !== undefined ? Math.sin(p.age * 4.2 + p.flutter) * 190 : 0)) * dt; p.y += p.vy * dt;
+    if (p.split && p.age > p.split) { p.gone = true; burst(p.x, p.y, ['#7a3f1f', '#9c5a30'], 14, 200); for (let i = 0; i < 5; i++) shot('meatball', p.x, p.y, Math.PI / 2 + (i - 2) * .5, 270, { size: .6 }); }
+    if (p.melt && p.age > p.melt) { p.gone = true; s.pud.push({ x: p.x, y: p.y, r: 74, col: '#f09a12', hi: '#ffd95a', age: 0, life: 4 }); }
+  }
+  s.shots = s.shots.filter((p) => !p.gone && p.x > -90 && p.x < 1370 && p.y > -260 && p.y < 890);
+  for (const q of s.bits) { q.age += dt; q.x += q.vx * dt; q.y += q.vy * dt; } s.bits = s.bits.filter((q) => q.age < q.life);
+  for (const q of [...s.pud, ...s.rings]) q.age += dt; s.pud = s.pud.filter((q) => q.age < q.life); s.rings = s.rings.filter((q) => q.age < q.life);
+  if (t > ACTS[act].len) start(auto ? (act + 1) % ACTS.length : act);
+}
+
+function txt(str, x, y, px, col = '#fff', align = 'left') { g.font = `${px}px "Press Start 2P", monospace`; g.textAlign = align; g.lineJoin = 'round'; g.lineWidth = px * .35; g.strokeStyle = '#000'; g.strokeText(str, x, y); g.fillStyle = col; g.fillText(str, x, y); }
+const img = (im, x, y, w, rot = 0) => { g.save(); g.translate(x, y); g.rotate(rot); const h = w * im.height / im.width; g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); };
+
+function draw() {
+  const a = ACTS[act], b = s.boss, sh = s.ship, calm = s.easy;
+  g.save();
+  if (s.shake) g.translate(rand(-7, 7), rand(-7, 7));
+  g.fillStyle = '#05060c'; g.fillRect(-20, -20, 1320, 840);
+  if (!calm) {
+    g.imageSmoothingEnabled = true;
+    const tile = (w, h, ox, oy, al, op) => { g.globalAlpha = al; g.globalCompositeOperation = op; for (let x = -((ox % w + w) % w); x < 1280; x += w) for (let y = -((oy % h + h) % h); y < 800; y += h) g.drawImage(back, x, y, w + 1, h + 1); };
+    g.save(); tile(832, 520, clock * 16, -clock * 28, 1, 'source-over'); tile(1250, 780, -clock * 26, clock * 20, .28, 'lighter'); g.restore();
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(-20, -20, 1320, 840);
+    // Tornado: rings of color whirl around the boss
+    if (s.spin) { g.save(); g.translate(b.x, b.y); g.globalCompositeOperation = 'lighter'; for (let arm = 0; arm < 6; arm++) { g.beginPath(); for (let i = 0; i <= 60; i++) { const k = i / 60, q = arm / 6 * TAU + k * 5.5 - clock * 9, r = 90 + k * k * 760; g[i ? 'lineTo' : 'moveTo'](Math.cos(q) * r, Math.sin(q) * r * .92); } g.lineWidth = 62; g.strokeStyle = `hsla(${arm * 60 + clock * 160},95%,55%,${.42 * s.spin})`; g.stroke(); } g.restore(); }
+    for (const [x, y, r, k] of CHIPS) at(g, x, y + Math.sin(clock + x) * 8, r + Math.sin(clock * .6 + y) * .05, k, (c) => { const p = [[-95, 52], [-84, 62], [84, 62], [95, 52], [10, -78], [-10, -78]]; poly(c, p, '#0a0a12'); line(c, [...p, p[0]], '#8fdcff', 5); line(c, [[-84, 62], [84, 62]], '#fff', 3); for (const [q, w] of [[-34, 26], [30, 34], [2, -14]]) ell(c, q, w, 20, 12, '#23233a'); });
+  } else for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${.3 + (i % 5) * .13})`; g.fillRect((i * 397) % 1280, (i * 211 + clock * (6 + i % 4 * 5)) % 800, 2 + i % 2, 2 + i % 2); }
+
+  for (const p of s.pud) { const k = Math.min(1, p.age * 6) * Math.min(1, (p.life - p.age) * 2); at(g, p.x, p.y, 0, k, (c) => { const f = (q) => 1 + .1 * Math.sin(q * 5 + p.x) + .07 * Math.sin(q * 3); poly(c, ring(p.r, 50, f), p.col, 5); ell(c, -p.r * .2, -p.r * .2, p.r * .9, p.r * .5, p.hi); circ(c, p.r * .45, p.r * .3, p.r * .13, p.hi); }); }
+  for (const r of s.rings) { const k = r.age / r.life; g.beginPath(); g.arc(r.x, r.y, 78 - 38 * k, 0, TAU); g.lineWidth = 5; g.strokeStyle = `rgba(255,90,58,${.6 + .4 * Math.sin(clock * 24)})`; g.stroke(); }
+  for (const z of s.zs) img(zImg, z.x, z.y, 58);
+  if (!b.dead) {
+    const wait = ['tornado', 'crack', 'reward'].includes(a.id) ? 0 : clamp(t / 1.2, 0, 1) * (t < 1.2 ? 1 : 0), size = 1 + wait * .07 * Math.sin(clock * 28);
+    const put = (x, y, rot, al) => { g.save(); g.globalAlpha = al; g.translate(x, y); g.rotate(rot); g.scale((.92 + .25 * s.spin) * size, (.92 + .25 * s.spin) * size); g.translate(-170, -140); taco(g, b.look, b.open, clock); g.restore(); };
+    if (s.spin) for (let i = 7; i; i--) put(b.x, b.y, b.rot - i * .26, .3 * s.spin * (1 - i / 9));
+    put(b.x, b.y, b.rot, 1);
+    if (wait) { g.globalAlpha = wait; for (let i = 0; i < 14; i++) { const q = (i / 14) * TAU + i, r = 230 - ((clock * 260 + i * 37) % 150); circ(g, b.x + Math.cos(q) * r, b.y + Math.sin(q) * r, 5, '#ffe27a'); } g.globalAlpha = 1; }
+  }
+  if (s.gift) { g.save(); g.translate(s.gift.x, s.gift.y); for (let i = 0; i < 10; i++) { g.rotate(TAU / 10); poly(g, [[0, 0], [130, -12], [130, 12]], `rgba(255,212,90,${.16 + .08 * Math.sin(clock * 5)})`); } g.restore(); img(pickImg, s.gift.x, s.gift.y, 92 + Math.sin(clock * 6) * 5); }
+
+  for (const f of [0, 1]) poly(g, [[sh.x - 13 + f * 6, sh.y + 26], [sh.x + 13 - f * 6, sh.y + 26], [sh.x, sh.y + (f ? 42 : 56) + rand(-5, 5)]], f ? '#ffe27a' : '#ff7a1a');
+  img(shipImg, sh.x, sh.y, 52);
+  if (sh.burn > 0) for (let i = 0; i < 13; i++) { const q = i / 12, x = sh.x - 36 + q * 72, hgt = 40 + 34 * Math.sin(q * Math.PI) + Math.sin(clock * 20 + i * 2) * 13; for (const [k, col] of [[1, 'rgba(255,58,20,.85)'], [.66, 'rgba(255,138,26,.9)'], [.35, '#ffe14a']]) poly(g, [[x - 11 * k, sh.y + 26], [x + 11 * k, sh.y + 26], [x + Math.sin(clock * 14 + i) * 7, sh.y + 26 - hgt * k * 1.15]], col); }
+  if (sh.burn > 0) { g.globalAlpha = .8; img(shipImg, sh.x, sh.y, 52); g.globalAlpha = 1; }
+  for (const p of s.shots) p.food === 'seed' ? ell(g, p.x, p.y, 16, 11, '#ffe08a', 3, Math.atan2(p.vy, p.vx)) : img(foodImg[p.food], p.x, p.y, 110 * p.size * .8 * (p.grow || 1), p.rot);
+  for (const q of s.bits) { g.globalAlpha = 1 - q.age / q.life; g.fillStyle = q.col; g.fillRect(q.x - q.r / 2, q.y - q.r / 2, q.r, q.r); } g.globalAlpha = 1;
+  g.restore();
+
+  txt(calm ? 'LEVEL 6' : 'LEVEL 5  BOSS', 22, 40, 16);
+  for (let i = 0; i < 5; i++) { g.globalAlpha = i < s.lives ? 1 : .18; img(shipImg, 34 + i * 30, 68, 22); } g.globalAlpha = 1;
+  if (calm) { img(pickImg, 44, 116, 42); txt('2x EASIER', 74, 123, 13, '#ffd45a'); }
+  txt('SCORE 5150', 1258, 40, 16, '#fff', 'right');
+  if (!calm && !b.dead) { txt('TACO', 640, 36, 17, '#ffd45a', 'center'); rr(g, 420, 48, 440, 20, 4, '#1a1a26', 4); g.fillStyle = s.hp > .5 ? '#ff9a2a' : '#ff3322'; g.fillRect(423, 51, 434 * s.hp, 14); }
+  if (s.flash) { g.fillStyle = `rgba(255,235,190,${s.flash * .7})`; g.fillRect(0, 0, 1280, 800); }
+  if (a.say) { txt(a.say, 640, 752, 26, a.id === 'sauce' ? '#ff6a3a' : '#fff', 'center'); txt(a.sub, 640, 782, 13, '#cfd8ea', 'center'); }
+  if (s.note) { txt(s.note, 640, calm ? 380 : 520, 40, calm ? '#ffd45a' : '#ff5a3a', 'center'); if (calm) txt('Zombies are 2x slower for the whole next level', 640, 420, 15, '#fff', 'center'); }
+}
+
+ACTS.forEach((a, i) => { const b = document.createElement('button'); b.textContent = a.name; b.onclick = () => { auto = false; start(i); }; nav.append(b); });
+{ const b = document.createElement('button'); b.textContent = 'PLAY ALL'; b.onclick = () => { auto = true; start(0); }; nav.append(b); }
+const card = (to, w, h, fn, name, body) => { const d = document.createElement('div'); d.className = 'card'; const p = document.createElement('p'); p.style.margin = 0; p.textContent = body; const n = document.createElement('b'); n.textContent = name; d.append(sprite(w, h, fn), n, p); to.append(d); };
+const big = (f) => (c) => { c.translate(60, 60); f(c); };
+card(foods, 120, 120, big(FOOD.meatball), 'MEATBALL', 'Rolls straight at you, then breaks into little ones.');
+card(foods, 120, 120, big(FOOD.cheese), 'CHEESE', 'Melts into a sticky puddle that slows you down.');
+card(foods, 120, 120, big(FOOD.lettuce), 'LETTUCE', 'Flutters from side to side, so it is hard to guess.');
+card(foods, 120, 120, big(FOOD.tomato), 'TOMATO', 'Drops on a marked spot and splats seeds all around.');
+card(foods, 120, 120, big(FOOD.sauce), 'HOT SAUCE', 'Chases you and sets your ship on fire. Costs 2 lives.');
+for (const [k, n, d] of [['normal', 'FULL HEALTH', 'Hard shell, like the sketch.'], ['mad', 'HALF HEALTH', 'The shell cracks and it turns extra spicy.'], ['foil', 'ARMORED REPEAT', 'Comes back later wrapped in foil.']]) card(looks, 360, 285, (c) => { c.translate(10, 32); taco(c, k, 0, 0); }, n, d);
+
+// For checking the mockup frame by frame
+window.mock = { show(i, sec) { auto = false; start(i); for (let k = 0; k < sec * 60; k++) sim(1 / 60); frozen = true; draw(); }, go() { frozen = false; auto = true; start(0); } };
+let last = 0, frozen = false;
+function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!frozen) { sim(dt); draw(); } requestAnimationFrame(frame); }
+start(0);
+document.fonts.load('16px "Press Start 2P"').finally(() => requestAnimationFrame(frame));
+</script>
+</body>
+</html>

@@ -10,7 +10,7 @@ const hypnoAt = () => (PHONE ? { x: WIDTH * (1 - CUTOUT) - 66, y: HEIGHT - 325, 
 const pauseAt = () => (PHONE ? { x: WIDTH - 90, y: 62, r: 42 } : { x: WIDTH - 44, y: 44, r: 34 });
 
 /** A finger, in game coordinates. */
-type Finger = Pick<Phaser.Input.Pointer, 'id' | 'worldX' | 'worldY'>;
+type Finger = Pick<Phaser.Input.Pointer, 'id' | 'worldX' | 'worldY'> & { wasTouch?: boolean };
 
 const inside = (p: Finger, b: { x: number; y: number; r: number }) =>
   Math.hypot(p.worldX - b.x, p.worldY - b.y) < b.r + 12;
@@ -75,9 +75,9 @@ export class TouchControls {
     const press = (p: Finger) => {
       if (this.isBlocked()) return;
       if (inside(p, PAUSE)) return this.onPause();
-      if (inside(p, FIRE)) return fire(p);
       if (inside(p, HAMMER)) return this.onHammer();
       if (inside(p, HYPNO)) return this.onHypno();
+      if (inside(p, FIRE)) return fire(p);
       if (p.worldX < WIDTH * 0.55 && this.joyId === -1) {
         this.joyId = p.id;
         this.joyBase.setPosition(p.worldX, p.worldY).setVisible(true);

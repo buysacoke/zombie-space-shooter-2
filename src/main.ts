@@ -8,7 +8,9 @@ import { GameOverScene } from './scenes/GameOverScene';
 import { GameScene } from './scenes/GameScene';
 import { HighScoresScene } from './scenes/HighScoresScene';
 import { LevelSelectScene } from './scenes/LevelSelectScene';
+import { MathScene } from './scenes/MathScene';
 import { TitleScene } from './scenes/TitleScene';
+import { TrainingDoneScene } from './scenes/TrainingDoneScene';
 import { refit } from './ui';
 
 // Canvas text can't switch fonts after it's drawn, so load the arcade font first (but never hang on it).
@@ -41,7 +43,7 @@ const game = new Phaser.Game({
   input: { activePointers: 4, ...(PHONE ? { touch: true } : {}) },
   // ?timer keeps the game running in a hidden/background tab (for automated testing)
   fps: { forceSetTimeOut: new URLSearchParams(location.search).has('timer'), target: 60 },
-  scene: [BootScene, TitleScene, LevelSelectScene, GameScene, GameOverScene, HighScoresScene, ...(TUNABLE ? [BossFightScene] : [])],
+  scene: [BootScene, TitleScene, LevelSelectScene, GameScene, GameOverScene, HighScoresScene, MathScene, TrainingDoneScene, BossFightScene],
 });
 
 // Sound can only start after the first tap / key press. iPhones and iPads only allow it when the finger lifts.
@@ -54,7 +56,7 @@ if (PHONE) {
   // The visible area changed (turned, or Safari's toolbar moved): lay the open menu out again. A game in progress keeps
   // its shape, and setupCamera fits the next screen anyway.
   const layOut = () => {
-    const open = game.scene.getScenes(true).find((s) => ['Title', 'LevelSelect', 'HighScores', 'BossFight', 'GameOver'].includes(s.scene.key));
+    const open = game.scene.getScenes(true).find((s) => ['Title', 'LevelSelect', 'HighScores', 'BossFight', 'TrainingDone', 'GameOver'].includes(s.scene.key));
     if (open instanceof GameOverScene) open.turned();
     else if (open && refit(game, open.scene.key === 'HighScores')) open.scene.restart(open.scene.settings.data);
   };

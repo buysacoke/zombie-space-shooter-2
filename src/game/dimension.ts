@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { ART } from '../assets';
+import type { BossKind } from './bosses';
 import { FIELD_H, FIELD_W, RES, T, ZOOM } from '../config';
 
 // ── The Boss Dimensions ───────────────────────────────────────────────────────
@@ -14,6 +15,7 @@ interface Theme {
   shade: number;  // how much black goes over the backdrop so the action stays readable
   scale: number;
   drift: [number, number];
+  chips?: boolean; // the islands are tortilla chips
   /** Color at u,v (both 0..1). Must tile, i.e. only use whole-number waves. */
   color: (u: number, v: number) => [number, number, number];
 }
@@ -21,12 +23,14 @@ interface Theme {
 const TAU = Math.PI * 2;
 const wave = (n: number) => Math.sin(n * TAU);
 
-const THEMES: Theme[] = [
-  { // The Original: rainbow space
+const BLANKET: [number, number, number][] = [[30, 60, 170], [18, 130, 150], [30, 60, 170], [120, 30, 150], [70, 20, 120], [215, 40, 140], [70, 20, 120], [120, 30, 150]];
+
+const THEMES: Record<BossKind, Theme> = {
+  original: { // rainbow space
     key: 'dimension-rainbow', shade: 0.38, scale: 2.6, drift: [18, -32],
     color: (u, v) => hsl(u + v + wave(v * 2) * 0.06, 0.85, 0.52),
   },
-  { // Big Goo: a pink and purple lava lamp. No green, so its sticky puddles stand out
+  goo: { // a pink and purple lava lamp. No green, so its sticky puddles stand out
     key: 'dimension-slime', shade: 0.42, scale: 2.8, drift: [6, 26],
     color: (u, v) => {
       const n = wave(u + wave(v) * 0.18) + wave(v * 2 + wave(u) * 0.2) + wave(u * 2 - v);
@@ -35,7 +39,7 @@ const THEMES: Theme[] = [
       return n > -0.4 ? [120, 30, 130] : [74, 14, 96];
     },
   },
-  { // Zombie Mothership: warped hypno-checkerboard
+  mothership: { // warped hypno-checkerboard
     key: 'dimension-hypno', shade: 0.45, scale: 2.4, drift: [-44, 14],
     color: (u, v) => {
       const a = wave((u + wave(v) * 0.08) * 2), b = wave((v + wave(u) * 0.08) * 2);
@@ -44,7 +48,7 @@ const THEMES: Theme[] = [
       return a * b > 0 ? [235, 40, 140] : [30, 70, 210];
     },
   },
-  { // Zombipede: rows of fiery zigzags
+  zombipede: { // rows of fiery zigzags
     key: 'dimension-zigzag', shade: 0.5, scale: 2.4, drift: [10, 48],
     color: (u, v) => {
       const zig = Math.abs(((u * 4) % 1) * 2 - 1);
@@ -53,7 +57,16 @@ const THEMES: Theme[] = [
       return n < 1 ? [225, 85, 20] : n < 2 ? [150, 20, 40] : [70, 15, 60];
     },
   },
-];
+  taco: { // wavy blanket stripes in cool colors, so the food stands out
+    key: 'dimension-blanket', shade: 0.5, scale: 2.8, drift: [16, -28], chips: true,
+    color: (u, v) => {
+      const n = (((v + wave(u * 2) * 0.05 + wave(u + v) * 0.03) * 16) % 16 + 16) % 16, stripe = Math.floor(n), f = n % 1;
+      if (f < 0.08) return [250, 225, 140];
+      const diamond = Math.abs(((u * 16) % 1) - 0.5) + Math.abs(f - 0.5) < 0.28;
+      return diamond && stripe % 4 === 1 ? [255, 200, 90] : BLANKET[stripe % 8];
+    },
+  },
+};
 
 const VIGNETTE = 'dimension-vignette';
 const ISLAND_W = 260;
@@ -61,6 +74,9 @@ const ISLAND_H = 150;
 const ISLAND_KINDS = 4;
 const MAX_ISLANDS = 8;
 const HOLES = [{ x: 74, y: 62 }, { x: 130, y: 84 }, { x: 188, y: 60 }];
+/** Tortilla chips: one pointing up and one pointing down, each with its own holes. */
+const CHIP_HOLES = [[{ x: 130, y: 52 }, { x: 92, y: 108 }, { x: 170, y: 106 }], [{ x: 88, y: 42 }, { x: 168, y: 44 }, { x: 130, y: 96 }]];
+const holesOf = (kind: number) => (kind < ISLAND_KINDS ? HOLES : CHIP_HOLES[kind - ISLAND_KINDS]);
 
 type Pt = { x: number; y: number };
 
@@ -94,7 +110,7 @@ export class BossDimension {
   private back: Phaser.GameObjects.TileSprite | null = null;
   private swirl: Phaser.GameObjects.TileSprite | null = null;
   private shade: Phaser.GameObjects.Rectangle;
-  private theme = THEMES[0];
+  private theme = THEMES.original;
   private islands: Island[] = [];
   private t = 0;
   active = false;
@@ -136,11 +152,11 @@ export class BossDimension {
     this.layer = scene.add.container(0, 0, items).setDepth(-80).setVisible(false);
   }
 
-  /** Warp from normal space into the dimension for this boss type (0 = The Original, 1 = Big Goo, 2 = Mothership, 3 = Zombipede). */
-  enter(stars: Stars, bossType: number) {
+  /** Warp from normal space into the dimension for this boss. */
+  enter(stars: Stars, boss: BossKind) {
     if (this.active) return;
     this.active = true;
-    this.theme = THEMES[bossType % THEMES.length];
+    this.theme = THEMES[boss];
     this.back?.setTexture(this.theme.key).setTileScale(this.theme.scale / ART);
     this.swirl?.setTexture(this.theme.key).setTileScale((this.theme.scale * 1.6) / ART);
     this.shade.setAlpha(this.theme.shade);
@@ -173,6 +189,8 @@ export class BossDimension {
     const n = Math.min(MAX_ISLANDS, Math.round(T.islandCount));
     const x0 = Math.random();
     this.islands.forEach((isl, i) => {
+      isl.kind = this.theme.chips ? ISLAND_KINDS + (i % CHIP_HOLES.length) : i % ISLAND_KINDS;
+      if (!this.scene.textures.exists('boss-island')) isl.img.setTexture(`dimension-island-${isl.kind}`);
       const depth = n > 1 ? i / (n - 1) : 1;
       isl.img.setVisible(i < n);
       isl.img.setDisplaySize(130 + depth * 130, (130 + depth * 130) * (ISLAND_H / ISLAND_W));
@@ -242,9 +260,42 @@ export class BossDimension {
     return best;
   }
 
+  /** Is there a straight path between two points with no island in the way? */
+  clear(x0: number, y0: number, x1: number, y1: number) {
+    if (!this.active || !this.layer.visible || T.islandShots === 'pass') return true;
+    const side = (ax: number, ay: number, bx: number, by: number, px: number, py: number) => (bx - ax) * (py - ay) - (by - ay) * (px - ax);
+    return !this.islands.some(({ img, poly }) => img.visible && poly.some((a, i) => {
+      const b = poly[(i + 1) % poly.length];
+      return side(x0, y0, x1, y1, a.x, a.y) * side(x0, y0, x1, y1, b.x, b.y) < 0
+        && side(a.x, a.y, b.x, b.y, x0, y0) * side(a.x, a.y, b.x, b.y, x1, y1) < 0;
+    }));
+  }
+
+  /** Which way, and how far, a circle has to move to get out of the islands. [0, 0] if it isn't touching any. */
+  pushOut(x: number, y: number, r: number): [number, number] {
+    if (!this.active || !this.layer.visible) return [0, 0];
+    let px = 0, py = 0;
+    for (const { img, poly } of this.islands) {
+      if (!img.visible || !poly.length) continue;
+      let near = Infinity, nx = 0, ny = 0, inside = false;
+      poly.forEach((a, i) => {
+        const b = poly[(i + 1) % poly.length], ex = b.x - a.x, ey = b.y - a.y;
+        const t = Math.max(0, Math.min(1, ((x - a.x) * ex + (y - a.y) * ey) / (ex * ex + ey * ey || 1)));
+        const dx = x - a.x - ex * t, dy = y - a.y - ey * t, d = Math.hypot(dx, dy);
+        if (d < near) [near, nx, ny] = [d, dx, dy];
+        if (a.y > y !== b.y > y && x < a.x + ((y - a.y) / ey) * ex) inside = !inside;
+      });
+      const out = inside ? -(r + near) : r - near;
+      if (!inside && out <= 0) continue;
+      px += (nx / (near || 1)) * out;
+      py += (ny / (near || 1)) * out;
+    }
+    return [px, py];
+  }
+
   /** The hole nearest to where the island was shot, in world space. */
   nearestHole(island: Island, x: number, y: number): Pt {
-    const holes = HOLES.map((h) => toWorld(island, h));
+    const holes = holesOf(island.kind).map((h) => toWorld(island, h));
     return holes.reduce((m, h) => (Math.hypot(h.x - x, h.y - y) < Math.hypot(m.x - x, m.y - y) ? h : m));
   }
 
@@ -281,12 +332,18 @@ function islandShape(seed: number): Pt[] {
   return pts;
 }
 
-const SHAPES = Array.from({ length: ISLAND_KINDS }, (_, i) => islandShape(i));
+/** A tortilla chip, clockwise: a triangle with its corners snapped off. */
+const CHIPS: Pt[][] = [
+  [[118, 8], [142, 8], [236, 130], [226, 143], [34, 143], [24, 130]],
+  [[36, 7], [224, 7], [236, 20], [142, 142], [118, 142], [24, 20]],
+].map((pts) => pts.map(([x, y]) => ({ x, y })));
+
+const SHAPES = [...Array.from({ length: ISLAND_KINDS }, (_, i) => islandShape(i)), ...CHIPS];
 
 /** Paints the backdrops a few rows at a time: over a million dots, which froze a phone for a second when done in one go. */
 function* paintBackdrops(textures: Phaser.Textures.TextureManager) {
   const n = 256 * ART;
-  for (const th of THEMES) {
+  for (const th of Object.values(THEMES)) {
     const img = new ImageData(n, n);
     let i = 0;
     for (let y = 0; y < n; y++) {
@@ -345,7 +402,7 @@ function makeTextures(scene: Phaser.Scene) {
     g.lineStyle(7, 0x3f6f9f).strokePoints(pts, true, true);
     g.lineStyle(3, 0xdff6ff).strokePoints(pts, true, true);
     // Alien holes
-    for (const h of HOLES) {
+    for (const h of holesOf(i)) {
       g.fillStyle(0x8a3fd0).fillEllipse(h.x, h.y, 36, 24);
       g.fillStyle(0x24073d).fillEllipse(h.x, h.y + 2, 28, 17);
     }

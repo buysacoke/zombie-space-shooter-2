@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { audio } from '../audio';
 import { HEIGHT, PHONE, WIDTH } from '../config';
 import { ONLINE_SCORES, fetchTopScores, submitScore } from '../leaderboard';
+import { mathOn } from '../math';
 import { getHighScores, type HighScore } from '../save';
 import { Starfield, button, setupCamera, text } from '../ui';
 
@@ -11,12 +12,14 @@ interface Data {
   // Kept when the phone is turned, which lays this screen out again
   sent?: Promise<number>; // so the score is never sent twice
   world?: boolean;        // which list was showing
+  math?: boolean;         // math mode's own board (it follows the setting if this is left out)
 }
 
 export class HighScoresScene extends Phaser.Scene {
   private stars!: Starfield;
   private list!: Phaser.GameObjects.Container;
   private subtitle!: Phaser.GameObjects.Text;
+  private math = false;
   private shown = 0; // which request the screen is waiting for; older answers are ignored
 
   constructor() {
@@ -26,10 +29,11 @@ export class HighScoresScene extends Phaser.Scene {
   create(data: Data) {
     setupCamera(this, false, true);
     const upright = HEIGHT > WIDTH;
+    this.math = !PHONE && (data.math ??= mathOn());
     this.stars = new Starfield(this, this.textures.exists('background'));
     audio.playMusic('music-menu');
 
-    text(this, WIDTH / 2, upright ? 180 : PHONE ? 56 : 80, 'HIGH SCORES', 56, '#ffd84a');
+    text(this, WIDTH / 2, upright ? 180 : PHONE ? 56 : 80, this.math ? 'MATH HIGH SCORES' : 'HIGH SCORES', 56, '#ffd84a');
     this.subtitle = text(this, WIDTH / 2, upright ? 260 : PHONE ? 110 : 128, '', 16, '#8899aa', upright ? { align: 'center', wordWrap: { width: WIDTH - 60 } } : {});
     this.list = this.add.container(0, 0);
 
@@ -41,10 +45,12 @@ export class HighScoresScene extends Phaser.Scene {
 
     const y = HEIGHT - (PHONE ? 58 : 70), h = PHONE ? 78 : 56;
     // Side by side, or on top of each other when upright
-    const at = (i: number): [number, number] => upright ? [WIDTH / 2, HEIGHT - 236 + i * 94] : [WIDTH / 2 + i * 330, y];
-    button(this, ...at(-1), 'PLAY', () => this.scene.start('LevelSelect'), 300, h);
-    const toggle = button(this, ...at(0), '', () => show(!global), 300, h, 0x44506a);
-    button(this, ...at(1), 'MENU', () => this.scene.start('Title'), 300, h, 0x44506a);
+    const at = (i: number): [number, number] => upright ? [WIDTH / 2, HEIGHT - 236 + i * 94] : [WIDTH / 2 + i * (PHONE ? 330 : 298), y];
+    const w = PHONE ? 300 : 276, [first, last] = PHONE ? [-1, 1] : [-1.5, 1.5]; // computers and iPads have a fourth button
+    button(this, ...at(first), 'PLAY', () => this.scene.start('LevelSelect'), w, h);
+    const toggle = button(this, ...at(PHONE ? 0 : -0.5), '', () => show(!global), w, h, 0x44506a);
+    if (!PHONE) button(this, ...at(0.5), this.math ? 'NORMAL MODE' : 'MATH MODE', () => this.scene.start('HighScores', { math: !this.math, world: global }), w, h, 0x9a6a00);
+    button(this, ...at(last), 'MENU', () => this.scene.start('Title'), w, h, 0x44506a);
     this.input.keyboard!.once('keydown-ENTER', () => this.scene.start('LevelSelect'));
 
     let global = false;
@@ -61,7 +67,7 @@ export class HighScoresScene extends Phaser.Scene {
   private showLocal(highlight?: number, note = 'Scores from this device, for runs that start at level 1') {
     this.shown++;
     this.subtitle.setText(note);
-    this.draw(getHighScores(), highlight ?? -1);
+    this.draw(getHighScores(this.math), highlight ?? -1);
   }
 
   private async showGlobal(submitted: Promise<number> | null) {
@@ -80,7 +86,7 @@ export class HighScoresScene extends Phaser.Scene {
           failed = true;
         }
       }
-      const scores = await fetchTopScores();
+      const scores = await fetchTopScores(this.math);
       if (stale()) return;
       if (failed) this.subtitle.setText("Couldn't send your score. It's saved on this device.");
       else if (submitted && !scores.some((s) => s.id === id)) this.subtitle.setText("Score sent! It didn't reach the world top 10 this time.");
@@ -122,7 +128,8 @@ export class HighScoresScene extends Phaser.Scene {
       const color = i === highlight ? '#ffd84a' : '#ffffff';
       const row = [
         text(this, x0 + 250, y, `${i + 1}.`, 26, color).setOrigin(1, 0.5),
-        fitName(text(this, x0 + 275, y, s.name, 26, color).setOrigin(0, 0.5), 420),
+        fitName(text(this, x0 + 275, y, s.name, 26, color).setOrigin(0, 0.5), this.math ? 325 : 420),
+        ...(s.grade === undefined ? [] : [text(this, x0 + 620, y, `GRADE ${s.grade || 'K'}`, 20, '#8fd0ff').setOrigin(0, 0.5)]),
         text(this, x0 + 860, y, `${s.score}`, 26, color).setOrigin(1, 0.5),
         text(this, x0 + 900, y, `LV ${s.level}`, 22, '#9fcf9f').setOrigin(0, 0.5),
         text(this, x0 + (PHONE ? 1010 : 1000), y, s.version ? `v${s.version}` : '', 18, '#7fa8ff').setOrigin(0, 0.5),

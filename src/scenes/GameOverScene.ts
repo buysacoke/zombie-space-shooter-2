@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { audio } from '../audio';
 import { HEIGHT, PHONE, VERSION, WIDTH } from '../config';
+import { GRADES, type MathRun } from '../math';
 import { NAME_MAX, addHighScore, getPracticeBest, isHighScore, savePracticeScore } from '../save';
 import { BUTTON_H, BUTTON_STEP, Starfield, button, setupCamera, text, whenSideways } from '../ui';
 
@@ -15,6 +16,7 @@ interface Data {
   score: number;
   level: number;
   start: number; // level the run started on; only runs from level 1 count for the leaderboard
+  math?: MathRun | null; // set for runs in math mode
   isBest?: boolean; // practice runs: beat this device's best
 }
 
@@ -29,6 +31,8 @@ export class GameOverScene extends Phaser.Scene {
   create(data: Data) {
     setupCamera(this, false, true);
     const Y = heights(), upright = HEIGHT > WIDTH;
+    const m = data.math;
+    if (m) Object.assign(Y, { title: 135, score: 230, level: 280 }); // room for one more line
     const again = this.turning;
     this.turning = false;
     this.stars = new Starfield(this, this.textures.exists('background'));
@@ -38,13 +42,14 @@ export class GameOverScene extends Phaser.Scene {
 
     text(this, WIDTH / 2, Y.title, 'GAME OVER', 88, '#ff4444');
     text(this, WIDTH / 2, Y.score, `SCORE  ${data.score}`, 40);
-    text(this, WIDTH / 2, Y.level, `Reached level ${data.level}`, 22, '#aabbcc');
+    text(this, WIDTH / 2, Y.level, `Reached level ${data.level}${m ? ` · Math mode: ${GRADES[m.grade].name}` : ''}`, 22, '#aabbcc');
+    if (m) text(this, WIDTH / 2, Y.level + 44, `${m.solved} MATH PROBLEM${m.solved === 1 ? '' : 'S'} SOLVED, ${m.wrong} WRONG`, 26, '#8dff5a');
 
     if (data.start > 1) {
-      const isBest = (data.isBest ??= savePracticeScore(data.start, data.score));
-      const best = getPracticeBest(data.start);
+      const isBest = (data.isBest ??= savePracticeScore(data.start, data.score, !!m));
+      const best = getPracticeBest(data.start, !!m);
       text(this, WIDTH / 2, Y.prompt, isBest ? `NEW PRACTICE BEST FOR LEVEL ${data.start}!` : `Practice best for level ${data.start}: ${best}`, 28, '#ffd84a');
-      text(this, WIDTH / 2, Y.note, `Start at level 1 to get${upright ? '\n' : ' '}on the world leaderboard`, 20, '#8899aa', { align: 'center' });
+      text(this, WIDTH / 2, Y.note, `Start at level 1 to get${upright ? '\n' : ' '}on the ${m ? 'math' : 'world'} leaderboard`, 20, '#8899aa', { align: 'center' });
       button(this, WIDTH / 2, Y.first, 'TRY AGAIN', () => whenSideways(() => this.scene.start('Game', { level: data.start })));
       if (upright) {
         button(this, WIDTH / 2, Y.first + BUTTON_STEP, 'CHOOSE A LEVEL', () => this.scene.start('LevelSelect'), 320, BUTTON_H, 0x44506a);
@@ -64,7 +69,7 @@ export class GameOverScene extends Phaser.Scene {
       return;
     }
 
-    text(this, WIDTH / 2, Y.prompt, isHighScore(data.score) ? '🏆 HIGH SCORE! Enter your name:' : 'Enter your name:', 28, '#ffd84a');
+    text(this, WIDTH / 2, Y.prompt, isHighScore(data.score, !!m) ? '🏆 HIGH SCORE! Enter your name:' : 'Enter your name:', 28, '#ffd84a');
     const input = document.getElementById('name-entry') as HTMLInputElement;
     if (!again) input.value = localStorage.getItem('zss2.lastName') ?? ''; // turned: keep what's typed
     input.style.display = 'block';
@@ -116,8 +121,8 @@ export class GameOverScene extends Phaser.Scene {
       input.blur();
       input.style.display = 'none';
       input.removeEventListener('keydown', onKey);
-      const entry = { name, score: data.score, level: data.level, date: new Date().toLocaleDateString(), version: VERSION };
-      this.scene.start('HighScores', { highlight: addHighScore(entry), submit: entry });
+      const entry = { name, score: data.score, level: data.level, date: new Date().toLocaleDateString(), version: VERSION, ...(m ? { grade: m.grade } : {}) };
+      this.scene.start('HighScores', { highlight: addHighScore(entry), submit: entry, math: !!m });
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Enter') save();

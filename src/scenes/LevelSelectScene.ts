@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { audio } from '../audio';
 import { HEIGHT, PHONE, WIDTH } from '../config';
 import { bossName } from '../game/bosses';
+import { mathOn } from '../math';
 import { getPracticeBest, getUnlockedLevel } from '../save';
 import { Starfield, button, setupCamera, text } from '../ui';
 
@@ -71,10 +72,10 @@ export class LevelSelectScene extends Phaser.Scene {
     this.selected = lv;
     this.tiles.forEach((t, i) => t.setScale(i + 1 === lv ? 1.08 : 1));
     if (lv === 1) {
-      this.info.setText('Counts for the WORLD LEADERBOARD').setColor('#ffd84a');
+      this.info.setText(mathOn() ? 'Counts for the MATH LEADERBOARD' : 'Counts for the WORLD LEADERBOARD').setColor('#ffd84a');
       return;
     }
-    const best = getPracticeBest(lv);
+    const best = getPracticeBest(lv, mathOn());
     this.info.setText(`PRACTICE: starts with ${lv - 1} power-up${lv > 2 ? 's' : ''}${best ? `. Your best: ${best}` : ''}`).setColor('#8fd0ff');
   }
 

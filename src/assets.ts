@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { PHONE, RES } from './config';
+import { TACO_ART } from './tacoArt';
+import { ROCK_ART, drawRock } from './game/asteroids';
 import { OUTLINE, ZOMBIE_ART } from './zombieArt';
 
 // ── Drop-in art ───────────────────────────────────────────────────────────────
@@ -25,14 +27,32 @@ export const SPRITES: Record<string, string> = {
   'shield-door': 'The door the shield zombie hides behind, seen edge-on, wide',
   alien: 'Alien that pops out of the mirror islands',
   boss: 'Boss 1: The Original — mouth in the lower part of the image',
-  'boss-goo': 'Boss 2: Big Goo (your own image replaces the spinning eyes too)',
+  'boss-goo': 'Boss 3: Big Goo (your own image replaces the spinning eyes too)',
   'goo-blob': 'Goo that Big Goo throws',
   'goo-puddle': 'Sticky puddle',
-  'boss-mothership': 'Boss 3: Zombie Mothership, a wide saucer with its belly hatch at the bottom',
-  'boss-mothership-core': 'Zombie Mothership after its armor blows off (glowing core)',
+  'boss-mothership': 'Boss 4: Zombie Mothership, a wide saucer with its belly hatch at the bottom',
+  'boss-mothership-core': 'Zombie Mothership after its armor blows off (shows the open core)',
   pod: 'Pod the Mothership drops; hatches into a zombie',
-  'boss-zombipede': 'Boss 4: Zombipede head',
+  'boss-zombipede': 'Boss 2: Zombipede head',
   'zombipede-segment': 'One piece of the Zombipede body, heading right',
+  'zombipede-segment-armored': 'The same body piece, in armor',
+  'armor-original': 'Armor drawn over The Original from level 6 (same size as the boss, transparent)',
+  'armor-goo': 'Armor drawn over Big Goo from level 6',
+  'armor-mothership': 'Armor drawn over the Mothership from level 6',
+  'mothership-heart': 'The Mothership\'s glowing core, a ball (the game makes it beat; only used with the built-in Mothership)',
+  'mothership-cannon': 'One of the Mothership\'s two cannons, pointing down (the game turns it)',
+  'armor-zombipede': "Armor drawn over the Zombipede's head from level 6",
+  'boss-taco': 'Boss 5: the Taco (your own image is used for all of its looks)',
+  'food-meatball': 'Meatball the Taco barfs; the armored Taco\'s ingredients use these food images too',
+  'food-cheese': 'Cheese',
+  'food-lettuce': 'Lettuce',
+  'food-tomato': 'Tomato slice',
+  'food-sauce': 'Bottle of hot sauce, standing up',
+  'food-seed': 'Tomato seed',
+  'food-chip': 'Splinter of taco shell',
+  'cheese-puddle': 'Melted cheese',
+  'powerup-taco': 'Taco power-up icon (only from beating the Taco)',
+  eyeball: 'Eyeball that pops out of the Mothership pilot (no pupil: the game draws it, looking at the ship)',
   missile: 'Homing missile, pointing up',
   laser: 'Player laser bolt, pointing up',
   'boss-laser': 'Boss laser blast',
@@ -40,11 +60,14 @@ export const SPRITES: Record<string, string> = {
   'powerup-multishot': 'Multi-shot power-up icon',
   'powerup-hammer': 'Hammer power-up icon',
   'powerup-cheeseburger': 'Cheeseburger power-up icon (rare: one of every power-up)',
-  'powerup-hypno': 'Hypno Ring power-up icon (the rarest)',
+  'powerup-ammo': 'Ammo card (math mode, after a boss)',
+  'powerup-hypno': 'Hypno Ring power-up icon',
+  'powerup-life': 'Extra Life power-up icon (the rarest)',
   'hypno-ring': 'Hypno Ring around the ship (the game spins it)',
   hammer: 'Hammer that slams down on zombies',
   background: 'Space background (fills the screen)',
   'background-boss': 'Boss dimension background (replaces every boss backdrop; islands still float over it)',
+  'asteroid-1': 'Asteroid (asteroid-1 to asteroid-5: five different ones, about round; the game spins and sizes them)',
   'boss-island': 'One black floating island for the boss dimension (transparent PNG)',
 };
 
@@ -81,6 +104,9 @@ export function fit<O extends Phaser.GameObjects.Image>(img: O, w: number, h = w
 
 /** Second animation frame (chomp, blink). Dropped-in sprites have only one frame, so they keep it. */
 export const altFrame = (key: string) => (SPRITE_URLS[key] ? key : `${key}-b`);
+
+/** The Taco's picture for how it looks right now (see tacoArt.ts). */
+export const tacoKey = (look: string, frame: '' | '-b' | '-open' = '') => (SPRITE_URLS['boss-taco'] ? 'boss-taco' : `boss-taco${look}${frame}`);
 
 // Where the boss's mouth is, as a fraction of its radius below center.
 // Barfed zombies come out here.
@@ -148,6 +174,106 @@ const DRAW: Record<string, [number, number, (g: G) => void]> = {
 
   'boss-mothership': [340, 240, (g) => drawMothership(g, false)],
   'boss-mothership-core': [340, 240, (g) => drawMothership(g, true)],
+  'armor-original': [260, 260, (g) => {
+    // Spiked helmet, cheek guards and a steel jaw
+    for (const [x, y, tx, ty] of [[62, 46, 26, 0], [130, 26, 130, 2], [198, 46, 234, 0]]) {
+      g.fillStyle(OUTLINE).fillTriangle(x - 24, y + 12, x + 24, y + 12, tx, ty);
+      g.fillStyle(0xd6dee8).fillTriangle(x - 14, y + 8, x + 14, y + 8, tx + (x - tx) * 0.2, ty + (y - ty) * 0.25);
+    }
+    g.fillStyle(OUTLINE).slice(130, 108, 108, Math.PI * 1.02, Math.PI * 1.98).fillPath();
+    g.fillStyle(0x7d8590).slice(130, 104, 98, Math.PI * 1.03, Math.PI * 1.97).fillPath();
+    g.fillStyle(0xaab2bd).fillEllipse(130, 28, 120, 16);
+    g.fillStyle(OUTLINE).fillRect(124, 14, 12, 64);
+    rivets(g, [[50, 82], [78, 82], [106, 82], [154, 82], [182, 82], [210, 82]], 5);
+    for (const side of [-1, 1]) {
+      const x = 130 + side * 106;
+      steelPlate(g, x - 21, 128, 42, 74);
+      rivets(g, [[x, 140], [x, 190]], 4);
+    }
+    steelPlate(g, 74, 222, 112, 34);
+    rivets(g, [[88, 239], [130, 239], [172, 239]], 4);
+  }],
+  'armor-goo': [260, 260, (g) => {
+    // A steel cap, and two bands squeezing the goo
+    for (const [x, y, tx, ty] of [[56, 40, 12, 4], [204, 40, 248, 4]]) {
+      g.fillStyle(OUTLINE).fillTriangle(x - 18, y + 14, x + 18, y + 14, tx, ty);
+      g.fillStyle(0xf4f0d8).fillTriangle(x - 9, y + 10, x + 9, y + 10, tx + (x - tx) * 0.2, ty + (y - ty) * 0.25);
+    }
+    g.fillStyle(OUTLINE).slice(130, 92, 98, Math.PI * 1.04, Math.PI * 1.96).fillPath();
+    g.fillStyle(0x7d8590).slice(130, 88, 88, Math.PI * 1.05, Math.PI * 1.95).fillPath();
+    g.fillStyle(0xaab2bd).fillEllipse(130, 16, 84, 13);
+    rivets(g, [[62, 66], [96, 66], [130, 66], [164, 66], [198, 66]], 5);
+    for (const side of [-1, 1]) {
+      const x = 130 + side * 98;
+      steelPlate(g, x - 24, 118, 48, 66);
+      rivets(g, [[x - 12, 130], [x + 12, 130], [x - 12, 172], [x + 12, 172]], 4);
+    }
+    steelPlate(g, 66, 214, 128, 30);
+    rivets(g, [[82, 229], [130, 229], [178, 229]], 4);
+  }],
+  // Points down; turns around the middle of the ball
+  // The glowing ball inside the socket; the game makes it beat like a heart
+  'mothership-heart': [80, 80, (g) => {
+    g.fillStyle(0xb8126c).fillCircle(40, 40, 38);
+    g.fillStyle(0xff2fa0).fillCircle(40, 40, 32);
+    g.fillStyle(0xff9ad2).fillCircle(38, 38, 21);
+    g.fillStyle(0xffffff).fillCircle(37, 37, 11);
+  }],
+  'mothership-cannon': [60, 92, (g) => {
+    g.fillStyle(OUTLINE).fillRoundedRect(16, 34, 28, 50, 4).fillRoundedRect(11, 70, 38, 21, 5).fillCircle(30, 28, 26);
+    g.fillStyle(0x8b929e).fillRect(21, 40, 18, 32);
+    g.fillStyle(0xc4ccd8).fillRect(23, 44, 5, 28);
+    g.fillStyle(0xff7a1a).fillRoundedRect(16, 75, 28, 11, 3);
+    g.fillStyle(0x8b929e).fillCircle(30, 28, 20);
+    g.fillStyle(0xc4ccd8).fillEllipse(23, 20, 13, 9);
+    g.fillStyle(0xff7a1a).fillCircle(30, 28, 8);
+    g.fillStyle(0xffe27a).fillCircle(30, 28, 3.5);
+  }],
+  'armor-mothership': [340, 240, (g) => {
+    // A steel cage over the dome and spiked plates along the rim
+    g.lineStyle(16, OUTLINE).beginPath().arc(170, 86, 74, Math.PI, Math.PI * 2).strokePath();
+    g.lineStyle(8, 0x7d8590).beginPath().arc(170, 86, 74, Math.PI, Math.PI * 2).strokePath();
+    g.fillStyle(OUTLINE).fillTriangle(152, 22, 188, 22, 170, 0);
+    g.fillStyle(0xd6dee8).fillTriangle(160, 20, 180, 20, 170, 6);
+    g.lineStyle(13, OUTLINE).lineBetween(132, 22, 132, 96).lineBetween(208, 22, 208, 96);
+    g.lineStyle(6, 0xaab2bd).lineBetween(132, 22, 132, 96).lineBetween(208, 22, 208, 96);
+    for (const side of [-1, 1]) {
+      const x = 170 + side * 96;
+      g.fillStyle(OUTLINE).fillTriangle(x - 20, 112, x + 20, 112, x + side * 14, 74);
+      g.fillStyle(0xd6dee8).fillTriangle(x - 11, 110, x + 11, 110, x + side * 12, 84);
+      steelPlate(g, x - 32, 106, 64, 34);
+      rivets(g, [[x - 20, 123], [x, 123], [x + 20, 123]], 4);
+    }
+  }],
+  'armor-zombipede': [260, 260, (g) => {
+    // Horned helmet with a nose guard
+    for (const side of [-1, 1]) {
+      const x = 130 + side * 82;
+      g.fillStyle(OUTLINE).fillTriangle(x - 24, 84, x + 24, 84, x + side * 40, 18);
+      g.fillStyle(0xf4f0d8).fillTriangle(x - 13, 80, x + 13, 80, x + side * 35, 32);
+    }
+    g.fillStyle(OUTLINE).slice(130, 122, 108, Math.PI * 1.12, Math.PI * 1.88).fillPath();
+    g.fillStyle(0x7d8590).slice(130, 118, 99, Math.PI * 1.14, Math.PI * 1.86).fillPath();
+    g.fillStyle(0xaab2bd).fillEllipse(130, 36, 88, 12);
+    g.fillStyle(OUTLINE).fillTriangle(112, 66, 148, 66, 130, 154);
+    g.fillStyle(0xaab2bd).fillTriangle(119, 66, 141, 66, 130, 138);
+    rivets(g, [[60, 72], [90, 62], [170, 62], [200, 72]], 5);
+    for (const side of [-1, 1]) steelPlate(g, 130 + side * 92 - 17, 146, 34, 50);
+  }],
+
+  // Bloodshot. The game draws the pupil on top, looking at the ship
+  eyeball: [96, 96, (g) => {
+    g.fillStyle(OUTLINE).fillCircle(48, 48, 47);
+    g.fillStyle(0xffe3dc).fillCircle(48, 48, 41);
+    g.fillStyle(0xffffff).fillCircle(45, 44, 33);
+    g.lineStyle(3, 0xe0243c);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + 0.2, at = (d: number, turn: number): [number, number] => [48 + Math.cos(a + turn) * d, 48 + Math.sin(a + turn) * d];
+      g.lineBetween(...at(41, 0), ...at(33, 0.14)).lineBetween(...at(33, 0.14), ...at(25, -0.08));
+      if (i % 2) g.lineBetween(...at(33, 0.14), ...at(27, 0.38));
+    }
+  }],
+
   pod: [64, 76, (g) => {
     g.fillStyle(OUTLINE).fillEllipse(32, 38, 62, 74);
     g.fillStyle(0x3f7a2a).fillEllipse(32, 38, 52, 64);
@@ -210,6 +336,20 @@ const DRAW: Record<string, [number, number, (g: G) => void]> = {
     g.fillStyle(0xe0952f).fillRoundedRect(19, 53, 42, 9, 4);
   }],
 
+  'powerup-ammo': [80, 80, (g) => {
+    pickupBase(g, 0x66ffcc);
+    for (const [x, y] of [[27, 32], [40, 26], [53, 32]]) g.fillStyle(0x66ffcc, 0.4).fillRoundedRect(x - 5, y - 4, 10, 30, 5).fillStyle(0xd8fff2).fillRoundedRect(x - 3, y, 6, 22, 3);
+  }],
+
+  'powerup-life': [80, 80, (g) => {
+    pickupBase(g, 0xff4d6d);
+    // A chunky pixel heart
+    const rows = ['.xx...xx.', 'xxxx.xxxx', 'xxxxxxxxx', 'xxxxxxxxx', '.xxxxxxx.', '..xxxxx..', '...xxx...', '....x....'], px = 5;
+    g.fillStyle(0xff3355);
+    rows.forEach((row, y) => [...row].forEach((c, x) => c === 'x' && g.fillRect(40 + (x - 4.5) * px, 22 + y * px, px, px)));
+    g.fillStyle(0xffffff).fillRect(22.5, 27, px, px * 2).fillRect(27.5, 27, px, px);
+  }],
+
   'powerup-hypno': [80, 80, (g) => {
     pickupBase(g, 0xff2fa0);
     g.fillStyle(0xfdf6ff).fillCircle(40, 40, 26);
@@ -237,6 +377,17 @@ function spiral(g: G, c: number, maxR: number, turns: number, width: number, alp
     });
     g.lineStyle(width, color, alpha).strokePoints(pts);
   }
+}
+
+function steelPlate(g: G, x: number, y: number, w: number, h: number) {
+  g.fillStyle(OUTLINE).fillRoundedRect(x - 5, y - 5, w + 10, h + 10, 10);
+  g.fillStyle(0x7d8590).fillRoundedRect(x, y, w, h, 6);
+  g.fillStyle(0xaab2bd).fillRect(x + 5, y + 4, w - 10, 5);
+}
+
+function rivets(g: G, at: [number, number][], r: number) {
+  g.fillStyle(0x3a3f47);
+  for (const [x, y] of at) g.fillCircle(x, y, r);
 }
 
 function pickupBase(g: G, color: number) {
@@ -331,6 +482,15 @@ function drawGoo(g: G) {
   g.fillStyle(0xf2ffd0, 0.9).fillEllipse(78, 54, 34, 15).fillCircle(54, 76, 6);
 }
 
+/** The Mothership's core and the four wires that feed it, measured on the 340×240 drawing: from the hull, by way of a bend, into the core. */
+export const CORE = { x: 170, y: 144, r: 29 };
+export const CORE_WIRES = [[72, 122, 104, 84, 143, 125], [108, 187, 122, 204, 144, 165], [268, 118, 236, 84, 197, 125], [236, 185, 220, 204, 196, 165]];
+/** A point on wire `w`, `t` from 0 (hull) to 1 (core). */
+export function onWire([x0, y0, x1, y1, x2, y2]: number[], t: number) {
+  const a = (1 - t) ** 2, b = 2 * t * (1 - t), c = t * t;
+  return { x: a * x0 + b * x1 + c * x2, y: a * y0 + b * y1 + c * y2 };
+}
+
 function drawMothership(g: G, core: boolean) {
   const c = 170;
   // Belly hatch
@@ -356,11 +516,10 @@ function drawMothership(g: G, core: boolean) {
   g.fillStyle(0x5f9e3a).fillEllipse(62, 128, 62, 30).fillEllipse(270, 160, 70, 28).fillEllipse(236, 112, 44, 16);
   g.fillStyle(0x4a7f2c).fillEllipse(54, 132, 24, 12).fillEllipse(282, 162, 26, 11);
   g.lineStyle(3, 0x7a2a4a).lineBetween(82, 122, 100, 130).lineBetween(100, 130, 112, 124).lineBetween(240, 164, 226, 172);
-  // Turrets on the rim
+  // Sockets on the rim; the cannons turn, so they're drawn separately
   for (const x of [28, 312]) {
-    g.fillStyle(OUTLINE).fillCircle(x, 150, 24).fillRect(x - 10, 160, 20, 32);
-    g.fillStyle(0x8b929e).fillCircle(x, 150, 18).fillRect(x - 5, 164, 10, 23);
-    g.fillStyle(0xff7a1a).fillCircle(x, 150, 7);
+    g.fillStyle(OUTLINE).fillCircle(x, 150, 27);
+    g.fillStyle(0x4a4f58).fillCircle(x, 150, 22);
   }
   // Windows with arms hanging out
   for (const [x, y] of [[86, 158], [254, 134]]) {
@@ -372,11 +531,37 @@ function drawMothership(g: G, core: boolean) {
     g.fillStyle(0x6fb03e).fillCircle(x + 5, y + 45, 8).fillRect(x - 3, y + 46, 4, 12).fillRect(x + 3, y + 48, 4, 13).fillRect(x + 9, y + 46, 4, 11);
   }
   if (core) {
-    // Torn-open hull and the glowing core
-    g.fillStyle(OUTLINE).fillCircle(c, 146, 48).fillTriangle(110, 130, 130, 112, 134, 156).fillTriangle(232, 160, 208, 122, 206, 166);
-    g.fillStyle(0xff2fa0).fillCircle(c, 146, 40);
-    g.fillStyle(0xff9ad2).fillCircle(c, 146, 28);
-    g.fillStyle(0xffffff).fillCircle(c, 146, 16);
+    // Torn-open hull with a metal socket. The core itself pulses, so it's drawn separately
+    const { x, y } = CORE;
+    const torn = Array.from({ length: 18 }, (_, i) => {
+      const a = (i / 18) * Math.PI * 2, r = i % 2 ? 52 : 63;
+      return new Phaser.Math.Vector2(x + Math.cos(a) * r * 1.08, y + Math.sin(a) * r * 0.86);
+    });
+    g.fillStyle(OUTLINE).fillPoints(torn, true);
+    g.fillStyle(0x2b1230).fillEllipse(x, y, 100, 84);
+    CORE_WIRES.forEach((w, i) => {
+      const pts = Array.from({ length: 13 }, (_, k) => { const p = onWire(w, k / 12); return new Phaser.Math.Vector2(p.x, p.y); });
+      const color = i % 2 ? 0x2fb4e8 : 0xffa62b;
+      for (const [width, c2] of [[15, OUTLINE], [9, color]]) {
+        g.lineStyle(width, c2).strokePoints(pts);
+        g.fillStyle(c2);
+        for (const p of pts) g.fillCircle(p.x, p.y, width / 2); // rounds off the bends
+      }
+      // Where it's plugged into the hull
+      g.fillStyle(OUTLINE).fillCircle(w[0], w[1], 12);
+      g.fillStyle(0x8b929e).fillCircle(w[0], w[1], 8);
+      g.fillStyle(OUTLINE).fillCircle(w[0], w[1], 3);
+    });
+    g.fillStyle(OUTLINE).fillCircle(x, y, 39);
+    g.fillStyle(0x8b929e).fillCircle(x, y, 35);
+    g.fillStyle(0xc4ccd8).slice(x, y, 35, Math.PI * 1.05, Math.PI * 1.6).fillPath();
+    for (const w of CORE_WIRES) {
+      const a = Math.atan2(w[5] - y, w[4] - x), px = x + Math.cos(a) * 35, py = y + Math.sin(a) * 35;
+      g.fillStyle(OUTLINE).fillCircle(px, py, 10);
+      g.fillStyle(0xc4ccd8).fillCircle(px, py, 6);
+    }
+    g.fillStyle(OUTLINE).fillCircle(x, y, 30);
+    g.fillStyle(0x3d0a2c).fillCircle(x, y, 27);
   } else {
     // Bolted armor plates over the middle
     g.fillStyle(OUTLINE).fillRoundedRect(108, 112, 124, 66, 12);
@@ -408,6 +593,25 @@ export function makePlaceholders(scene: Phaser.Scene) {
     const g = scene.add.graphics().setScale(ART);
     draw(g);
     g.generateTexture(key, w * ART, h * ART);
+    g.destroy();
+  }
+
+  for (const [key, [w, h, draw]] of Object.entries(TACO_ART)) {
+    if (scene.textures.exists(key)) continue;
+    const tex = scene.textures.createCanvas(key, w * ART, h * ART)!;
+    const c = tex.getContext();
+    c.save();
+    c.scale(ART, ART);
+    draw(c);
+    c.restore();
+    tex.refresh();
+  }
+
+  for (let i = 1; i <= ROCK_ART; i++) {
+    if (scene.textures.exists(`asteroid-${i}`)) continue;
+    const g = scene.add.graphics().setScale(ART);
+    drawRock(g, i, OUTLINE);
+    g.generateTexture(`asteroid-${i}`, 180 * ART, 180 * ART);
     g.destroy();
   }
 
